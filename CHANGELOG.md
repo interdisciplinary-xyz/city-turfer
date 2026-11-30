@@ -2,6 +2,63 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.17.0](https://github.com/interdisciplinary-xyz/city-turfer/compare/v0.16.0...v0.17.0) (2026-11-30)
+
+
+### Features
+
+* **api:** report unexpected errors to sentry ([b803df7](https://github.com/interdisciplinary-xyz/city-turfer/commit/b803df77aad992bc260e278ba3aa7d7fe8da826d))
+* **app:** iOS store build for TestFlight under com.cityturfer.app ([9e602c6](https://github.com/interdisciplinary-xyz/city-turfer/commit/9e602c6b0cb8903aaf3200ccd03f90c8c5c95188))
+* **app:** toasts and useAsyncAction for every async action the turfer starts ([f04717f](https://github.com/interdisciplinary-xyz/city-turfer/commit/f04717f76d6071be8bdf427128d80e57082da1d6))
+* **claude:** every async request follows one rule, on every surface ([0cdbde5](https://github.com/interdisciplinary-xyz/city-turfer/commit/0cdbde5ff6987551c785620245dc487e3b28b0c3))
+* **core:** error-scrub redacts e-mail addresses ([88adf3f](https://github.com/interdisciplinary-xyz/city-turfer/commit/88adf3f91f46a302ffce08c02adbc3107648a918))
+* **core:** error-scrub strips personal data from error reports ([a814ebf](https://github.com/interdisciplinary-xyz/city-turfer/commit/a814ebf475f196ee228314bc3dd6343d133a8dc1))
+* **health-sync:** apple health card follows the async action rule ([29019c9](https://github.com/interdisciplinary-xyz/city-turfer/commit/29019c9ff53dcdeb4c4b7ccd245fb9b7e8033295))
+* **platform:** crash reporting in the app, on by default with an opt-out ([2322740](https://github.com/interdisciplinary-xyz/city-turfer/commit/23227408837c1f5e16de8c6a0135bfa4cac52eab))
+* **route-planning:** plan a route on the turf map and follow it on Record ([4afdab0](https://github.com/interdisciplinary-xyz/city-turfer/commit/4afdab06114d24a1b24909df9d360814029dcddd))
+* **route-planning:** planned route with street snapping behind consent ([ee31b2a](https://github.com/interdisciplinary-xyz/city-turfer/commit/ee31b2aaa3f89583a498badaad56e297ce614b09))
+* **territory:** estimate the new turf a planned line would claim ([5ae67be](https://github.com/interdisciplinary-xyz/city-turfer/commit/5ae67bed2a96a91fcb2c5b72b4e6037759ef4291))
+* **web:** homepage that explains what CityTurfer gives you ([00d73dd](https://github.com/interdisciplinary-xyz/city-turfer/commit/00d73dde6f77ba995cf14e5e772339df72528aaf))
+* **web:** report unexpected portal errors to sentry, account pages only ([c183561](https://github.com/interdisciplinary-xyz/city-turfer/commit/c183561a65080a77f76e30eab168dfac548d59bb))
+
+
+### Bug Fixes
+
+* **activity-log:** show moving time only, drop elapsed from activity detail ([32a88d5](https://github.com/interdisciplinary-xyz/city-turfer/commit/32a88d5f2db8f7c48050fc74706c569949aadc14))
+* **api:** turn off sentry data collection with the v11 dataCollection option ([f4f5df5](https://github.com/interdisciplinary-xyz/city-turfer/commit/f4f5df50bb82e63038a586b6345787074bef393c))
+* **claude:** ask before device-diagnose.sh copies data off the iPhone ([6b79d09](https://github.com/interdisciplinary-xyz/city-turfer/commit/6b79d091d168eee4472bbb41ac1cddda2f71825e))
+* **docs:** keep the old iOS app's data safe across the TestFlight bundle id ([8de5bc4](https://github.com/interdisciplinary-xyz/city-turfer/commit/8de5bc41fc0c1c2b78b3743e05179d0edfda42b9)), closes [#235](https://github.com/interdisciplinary-xyz/city-turfer/issues/235) [#236](https://github.com/interdisciplinary-xyz/city-turfer/issues/236)
+* **docs:** record the founder's move to com.cityturfer.app and keep phone copies per app ([67c15f2](https://github.com/interdisciplinary-xyz/city-turfer/commit/67c15f227ff0aa5c4e28821cbf75df85e742c47f)), closes [#7](https://github.com/interdisciplinary-xyz/city-turfer/issues/7)
+* **docs:** spell out the old app's re-sign and a backup signal the app shows ([4f70b94](https://github.com/interdisciplinary-xyz/city-turfer/commit/4f70b948df7fbbca01ec733c97dfb50308aba7b5)), closes [#237](https://github.com/interdisciplinary-xyz/city-turfer/issues/237) [#7](https://github.com/interdisciplinary-xyz/city-turfer/issues/7)
+* **platform:** app crash reports start only with an eu-region dsn ([faf29c2](https://github.com/interdisciplinary-xyz/city-turfer/commit/faf29c2409652c10de37d4020e99103446ce201d))
+* **platform:** crash reports send errors only, never routine location errors ([2716d93](https://github.com/interdisciplinary-xyz/city-turfer/commit/2716d93b2724b40b5d2798e9d024053d6973f699))
+* **recording:** live moving time matches the saved activity ([0eff967](https://github.com/interdisciplinary-xyz/city-turfer/commit/0eff967206b279684e00e0481e746825049e6a25))
+* **recording:** the record screen clock counts moving time only ([bf19d98](https://github.com/interdisciplinary-xyz/city-turfer/commit/bf19d9826608f5bb2e706c77d12237627603be17))
+* **route-planning:** honest consent copy and correct polish ([0e1c534](https://github.com/interdisciplinary-xyz/city-turfer/commit/0e1c53445fc5335e23703abbb1c409c277846090))
+* **route-planning:** retry unroutable runs leg by leg, one gate for the osm router ([8e108d2](https://github.com/interdisciplinary-xyz/city-turfer/commit/8e108d286bdda603643451cb3c71e3c5ebd6ea13))
+* **web:** homepage copy promises only what the app does ([6bded67](https://github.com/interdisciplinary-xyz/city-turfer/commit/6bded67e33090c2f267b3927cb795c029642d3d5))
+* **web:** honest join and testing copy, centred blocks, footer rows ([da57f3d](https://github.com/interdisciplinary-xyz/city-turfer/commit/da57f3db403ee5d184182f969f52eb5e5a680ca9))
+* **web:** portal e2e and docs say moving time, no elapsed ([135fb86](https://github.com/interdisciplinary-xyz/city-turfer/commit/135fb8694cee3a0c80279abae38e955a4a596f02))
+
+
+### Documentation
+
+* **docs:** close the v0.15.0 and v0.16.0 logs and start v0.17.0 ([5ad242f](https://github.com/interdisciplinary-xyz/city-turfer/commit/5ad242f268ec6bf8c7f764b492a13d5d72aad9cc)), closes [#229](https://github.com/interdisciplinary-xyz/city-turfer/issues/229)
+* **plans:** copy deck in english and polish for the value homepage ([a61c4ac](https://github.com/interdisciplinary-xyz/city-turfer/commit/a61c4ac0df2ed8b574264a52bde7a36f42431ca8))
+* **plans:** first TestFlight release plan ([0497571](https://github.com/interdisciplinary-xyz/city-turfer/commit/0497571b7949ca08432746b9f48a233d973d64de))
+* **plans:** homepage that explains the value, section by section ([7dc6e04](https://github.com/interdisciplinary-xyz/city-turfer/commit/7dc6e04a00335a03f5df87f8229a44189b354ea8))
+* **plans:** route planner plan matches the code ([48313c2](https://github.com/interdisciplinary-xyz/city-turfer/commit/48313c229ef428c2399d961a8a515d3843dde464))
+* **plans:** route planner, slice 1 tap waypoints ([ab7fb26](https://github.com/interdisciplinary-xyz/city-turfer/commit/ab7fb26936a0a1f6bb1fda8292675eb11a4afc79))
+* **product:** refresh the feature scope against scope/v0.17.0 ([64bf927](https://github.com/interdisciplinary-xyz/city-turfer/commit/64bf9278fd9589b15a0df044da6d84af67cd86a3))
+* route planning in the context map, probe counts and index ([3efc18d](https://github.com/interdisciplinary-xyz/city-turfer/commit/3efc18d604db25e0349e878f27622fee19801d79))
+* **web:** crash reports in the portal's privacy and data notice ([867d1aa](https://github.com/interdisciplinary-xyz/city-turfer/commit/867d1aad989f965f024e5beee5fbd9b30eeaaa0f))
+* website docs describe the value homepage ([b4f8bdc](https://github.com/interdisciplinary-xyz/city-turfer/commit/b4f8bdccbb4ea5db0ba925c87bf00d1e59e5c4a1))
+
+
+### Tests
+
+* **web:** landing honesty reads the faq, reduced motion covers data-anim, closed run chained ([bcf7a05](https://github.com/interdisciplinary-xyz/city-turfer/commit/bcf7a05f1344aef561538f01bf7528fa54ff67e3))
+
 ## [0.16.0](https://github.com/interdisciplinary-xyz/city-turfer/compare/v0.15.0...v0.16.0) (2026-11-13)
 
 
