@@ -36,3 +36,33 @@ export interface DailyGoalSet extends DomainEvent<'DailyGoalSet'> {
 
 /** The Turfer hid the "Set a daily goal" offer. Saved with the flag. */
 export type DailyGoalOfferHidden = DomainEvent<'DailyGoalOfferHidden'>;
+
+/** A local calendar month of the device, 'YYYY-MM'. */
+export type LocalMonth = string;
+
+/** What a month adds up to, over its days so far (a running month ends today). */
+export interface GoalMonthSummary {
+  /** Days with a goal in force. */
+  goalDays: number;
+  metDays: number;
+  /** Moving time of every day, with or without a goal. */
+  movingS: number;
+  /** movingS over all days so far. */
+  averageMovingS: number;
+  /** Most days in a row the goal was met, within the month. */
+  longestStreak: number;
+}
+
+export interface GoalMonth {
+  month: LocalMonth;
+  /** From the 1st, oldest first; the running month ends today. */
+  days: GoalDay[];
+  summary: GoalMonthSummary;
+}
+
+export interface GoalHistory {
+  /** Newest first, back to the month the first goal was set; empty when none ever was. */
+  months: GoalMonth[];
+  /** Older months exist beyond the ones asked for. */
+  hasOlder: boolean;
+}

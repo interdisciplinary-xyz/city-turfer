@@ -13,6 +13,8 @@ export { Card } from './card/card';
 export type { CardProps } from './card/card.constants';
 export { DayStrip } from './day-strip/day-strip';
 export type { DayStripDay, DayStripProps } from './day-strip/day-strip.constants';
+export { MonthGrid } from './month-grid/month-grid';
+export type { MonthGridDay, MonthGridProps } from './month-grid/month-grid.constants';
 export { ProgressBar } from './progress-bar/progress-bar';
 export type { ProgressBarProps } from './progress-bar/progress-bar.constants';
 export { ShareOverlay } from './share-overlay/share-overlay';

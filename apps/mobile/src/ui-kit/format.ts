@@ -109,6 +109,16 @@ export function formatWeekday(ms: number, locale: string = currentDateLocale()):
   return dateFormat(locale, { weekday: 'long' }, 'weekday').format(new Date(ms));
 }
 
+/** A month and its year, e.g. "November 2026" (en) or "listopad 2026" (pl): the daily goal's calendar. */
+export function formatMonth(ms: number, locale: string = currentDateLocale()): string {
+  return dateFormat(locale, { month: 'long', year: 'numeric' }, 'month').format(new Date(ms));
+}
+
+/** A weekday, day and month in full, e.g. "Saturday, November 14" (en-US) or "sobota, 14 listopada" (pl): screen-reader labels. */
+export function formatDayMonthLong(ms: number, locale: string = currentDateLocale()): string {
+  return dateFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }, 'dayMonthLong').format(new Date(ms));
+}
+
 /** Day, month, year and time, e.g. "Oct 22, 2026, 09:15 AM" (en-US) or "22 paź 2026, 09:15" (pl). */
 export function formatDateTime(ms: number, locale: string = currentDateLocale()): string {
   return dateFormat(

@@ -10,6 +10,13 @@ export type GoalCardProps = {
   onHide: () => void;
   /** Open the editor from the progress card. */
   onChange: () => void;
+  /** Open the calendar of months from the progress card. */
+  onOpenHistory: () => void;
+};
+
+export type GoalHistoryViewProps = {
+  /** The recording in progress, counted on screen; null when none. */
+  live: { movingS: number; startedAt: number } | null;
 };
 
 export type GoalEditorProps = {
@@ -17,6 +24,8 @@ export type GoalEditorProps = {
   onDone: () => void;
 };
 
+/** How many months the calendar reads at first, and adds each time its end is reached. */
+export const HISTORY_PAGE_MONTHS = 6;
 /** Past midnight by this much before the card rolls over (timers can fire a hair early). */
 export const MIDNIGHT_SLACK_MS = 1000;
 /** Smallest touch target of the stepper buttons, in points (map-chip rule is 44; this is the main control). */

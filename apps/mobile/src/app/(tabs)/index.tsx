@@ -122,6 +122,7 @@ export default function DashboardScreen() {
           onSet={() => router.push('/goal')}
           onHide={() => void goalActions.hideOffer().catch(() => undefined)}
           onChange={() => router.push('/goal')}
+          onOpenHistory={() => router.push('/goal-history')}
         />
       )}
       <Card style={{ gap: 12 }}>
