@@ -52,7 +52,8 @@ export default function DashboardScreen() {
   const localProfile = useBackupLinkTarget() != null;
   // Recompute "this week" when the day changes, not only when data does (the tab stays mounted).
   const today = new Date().toDateString();
-  const week = useMemo(() => activityStats(activities ?? [], Date.now()).thisWeek, [activities, today]); // eslint-disable-line react-hooks/exhaustive-deps
+  const stats = useMemo(() => activityStats(activities ?? [], Date.now()), [activities, today]); // eslint-disable-line react-hooks/exhaustive-deps
+  const week = stats.thisWeek;
   const achievements = useMemo(
     () =>
       summarizeAchievements(
@@ -78,6 +79,7 @@ export default function DashboardScreen() {
   );
   const onboarding = useOnboarding(auth.status === 'signed-in' ? auth.user.id : null, onboardingFacts);
   const distance = formatDistance(week.distanceM);
+  const totalDistance = formatDistance(stats.allTime.distanceM);
   const empty = activities !== null && activities.length === 0;
 
   return (
@@ -130,6 +132,20 @@ export default function DashboardScreen() {
           <Stat label={ts('activities')} value={String(week.count)} />
         </View>
       </Card>
+      {!empty && (
+        <Card style={{ gap: 12 }}>
+          <Text style={[s.h2, { color: p.text }]}>{ts('allTime')}</Text>
+          <View style={{ flexDirection: 'row' }}>
+            <Stat
+              testID='dashboard-total-distance'
+              label={ts('totalDistance')}
+              value={totalDistance.value}
+              unit={totalDistance.unit}
+            />
+            <Stat testID='dashboard-active-days' label={ts('activeDays')} value={String(stats.activeDays)} />
+          </View>
+        </Card>
+      )}
       <CurrentCityCard onOpenDistricts={() => router.push('/districts')} onPickCity={() => router.push('/city')} />
       {!empty && (
         <RecentActivities

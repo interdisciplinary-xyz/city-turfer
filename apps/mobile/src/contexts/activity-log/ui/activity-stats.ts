@@ -16,6 +16,8 @@ export interface ActivityStats {
   weeks: WeekBar[]; // oldest first, ends with the current week
   byType: Record<ActivityType, Totals>;
   allTime: Totals;
+  /** Distinct local calendar days with at least one activity (counted on the day it started). */
+  activeDays: number;
 }
 
 const empty = (): Totals => ({ count: 0, distanceM: 0, movingS: 0 });
@@ -37,8 +39,11 @@ export function activityStats(items: readonly ActivityListItem[], now: number, w
   }
   const byType = Object.fromEntries(ACTIVITY_TYPES.map((t) => [t, empty()])) as Record<ActivityType, Totals>;
   const allTime = empty();
+  const days = new Set<string>();
   for (const a of items) {
     add(allTime, a);
+    const d = new Date(a.startedAt);
+    days.add(`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`);
     add(byType[a.type], a);
     const ws = weekStartOf(a.startedAt);
     const bar = weeks.find((w) => w.weekStart === ws);
@@ -46,5 +51,5 @@ export function activityStats(items: readonly ActivityListItem[], now: number, w
       add(bar, a);
     }
   }
-  return { thisWeek: weeks[weeks.length - 1], weeks, byType, allTime };
+  return { thisWeek: weeks[weeks.length - 1], weeks, byType, allTime, activeDays: days.size };
 }

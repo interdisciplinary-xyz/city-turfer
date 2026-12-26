@@ -14,5 +14,7 @@
   "totalRow": "{count} · {distance} · {duration}",
   "allActivities": "Wszystkie aktywności",
   "seeAll": "Wszystkie ›",
-  "seeAllLabel": "Pokaż wszystkie aktywności"
+  "seeAllLabel": "Pokaż wszystkie aktywności",
+  "totalDistance": "Łączny dystans",
+  "activeDays": "Aktywne dni"
 }
