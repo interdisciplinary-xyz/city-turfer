@@ -376,7 +376,7 @@ describe('Gap routes: estimated street paths across recording gaps', () => {
   });
 });
 
-describe('Data repair: elevation gain recomputed from stored tracks (recompute-elevation-gain-v1)', () => {
+describe('Data repair: elevation gain recomputed from stored tracks (recompute-elevation-gain-v2)', () => {
   const asPoints = (file: string) => loadFixes(file).map((x) => ({ ...x, segment: 0 }));
 
   it('replaces the old noisy gain with the smoothed one, touches nothing else, runs once', async () => {
@@ -400,10 +400,10 @@ describe('Data repair: elevation gain recomputed from stored tracks (recompute-e
     expect(Math.abs(after!.elevGainM! - oracle.elevGainM)).toBeLessThanOrEqual(oracle.elevGainM * 0.1);
     expect({ ...after, elevGainM: 0 }).toEqual({ ...fresh, elevGainM: 0 }); // nothing else changed
     expect((await c.activityLog.detail.execute('no-alt'))!.elevGainM).toBeNull();
-    expect(await db.first("SELECT result FROM sys_jobs WHERE name = 'recompute-elevation-gain-v1'")).toEqual({
+    expect(await db.first("SELECT result FROM sys_jobs WHERE name = 'recompute-elevation-gain-v2'")).toEqual({
       result: JSON.stringify({ checked: 2, changed: 1 }),
     });
-    expect(ran).not.toContainEqual({ name: 'recompute-elevation-gain-v1' });
+    expect(ran).not.toContainEqual({ name: 'recompute-elevation-gain-v2' });
 
     // Idempotent, and once per database.
     expect(await c.activityLog.recomputeElevationGain.execute()).toEqual({ checked: 2, changed: 0 });

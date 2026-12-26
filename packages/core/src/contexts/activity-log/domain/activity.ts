@@ -1,4 +1,4 @@
-import { ELEV_HYSTERESIS_M, MOVING_SPEED_MPS } from '../../../constants/tracking';
+import { ELEV_HYSTERESIS_M, ELEV_SMOOTHING_WINDOW_S, MOVING_SPEED_MPS } from '../../../constants/tracking';
 import {
   type ActivityType,
   analyzeTrack,
@@ -241,7 +241,8 @@ export class Activity {
    * else touched. True when the number changed. No event: no other context reads the gain.
    */
   recomputeElevationGain(track: Track): boolean {
-    const elevGainM = elevationGain(track, ELEV_HYSTERESIS_M[this.state.type]);
+    const type = this.state.type;
+    const elevGainM = elevationGain(track, ELEV_HYSTERESIS_M[type], ELEV_SMOOTHING_WINDOW_S[type]);
     if (elevGainM === this.state.summary.elevGainM) {
       return false;
     }
@@ -311,7 +312,7 @@ const round5 = (n: number) => Math.round(n * 1e5) / 1e5;
 
 function derive(type: ActivityType, track: Track, startedAt: number, endedAt: number) {
   const points = pointsOf(track);
-  const stats = analyzeTrack(track, MOVING_SPEED_MPS[type], ELEV_HYSTERESIS_M[type]);
+  const stats = analyzeTrack(track, MOVING_SPEED_MPS[type], ELEV_HYSTERESIS_M[type], ELEV_SMOOTHING_WINDOW_S[type]);
   return {
     summary: { ...stats, elapsedS: Math.round((endedAt - startedAt) / 1000) },
     bbox: boundingBoxOf(points),

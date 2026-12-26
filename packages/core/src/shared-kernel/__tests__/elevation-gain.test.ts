@@ -1,4 +1,4 @@
-import { ELEV_HYSTERESIS_M } from '../../constants/tracking';
+import { ELEV_HYSTERESIS_M, ELEV_SMOOTHING_WINDOW_S } from '../../constants/tracking';
 import type { Track, TrackPoint } from '../track';
 import { analyzeTrack, elevationGain } from '../track-analyzer';
 
@@ -53,52 +53,86 @@ function noisyTrack(opts: { seed: number; durationS: number; stepS?: number; tru
 }
 
 const RIDE_S = 4479; // 1:14:39
-const SEEDS = [1, 2, 3, 4, 5];
-/** Flat, then +120 m over 750 s (3 km at 4 m/s), a plateau, a fast descent, flat again. */
-const climb120 = (s: number) =>
-  s < 1500
-    ? 100
-    : s < 2250
-      ? 100 + (120 * (s - 1500)) / 750
-      : s < 2500
-        ? 220
-        : s < 2700
-          ? 220 - (120 * (s - 2500)) / 200
-          : 100;
-/** A walk: flat, +50 m over 700 s, flat. */
-const climb50 = (s: number) => (s < 1000 ? 50 : s < 1700 ? 50 + (50 * (s - 1000)) / 700 : 100);
+const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
-describe('elevationGain under GPS altitude noise', () => {
-  it.each(SEEDS)('a flat 75-minute ride at 1 Hz stays under 30 m (seed %i)', (seed) => {
-    const gain = elevationGain(noisyTrack({ seed, durationS: RIDE_S }), ELEV_HYSTERESIS_M.cycle);
-    expect(gain).toBeLessThan(30);
-  });
+/** True gain of an altitude profile: every rise, sampled each second (the generator's definition). */
+function truthGain(truth: (s: number) => number, durationS: number): number {
+  let gain = 0;
+  for (let s = 1; s <= durationS; s++) {
+    gain += Math.max(0, truth(s) - truth(s - 1));
+  }
+  return gain;
+}
 
-  it.each(SEEDS)('a real +120 m climb on the same ride reads within 15 percent (seed %i)', (seed) => {
-    const gain = elevationGain(
-      noisyTrack({ seed: seed + 100, durationS: RIDE_S, truth: climb120 }),
-      ELEV_HYSTERESIS_M.cycle
-    );
-    expect(gain).toBeGreaterThanOrEqual(120 * 0.85);
-    expect(gain).toBeLessThanOrEqual(120 * 1.15);
-  });
+/** Rolling hills: +-amp metres, one hill every `periodM`, ridden at `speed` m/s. */
+const rolling = (amp: number, periodM: number, speed: number) => (s: number) =>
+  100 + amp * Math.sin((2 * Math.PI * s * speed) / periodM);
+/** Short hills, repeated: 300 s flat, up `heightM` in `upS`, 60 s on top, down in 40 s. */
+const shortHills = (heightM: number, upS: number) => (s: number) => {
+  const c = s % (300 + upS + 100);
+  if (c < 300) {
+    return 100;
+  }
+  if (c < 300 + upS) {
+    return 100 + (heightM * (c - 300)) / upS;
+  }
+  return c < 360 + upS ? 100 + heightM : 100 + heightM - (heightM * (c - 360 - upS)) / 40;
+};
+/** One climb of `heightM` between `fromS` and `toS`, flat before and after. */
+const climb = (fromS: number, toS: number, heightM: number) => (s: number) =>
+  s < fromS ? 100 : s < toS ? 100 + (heightM * (s - fromS)) / (toS - fromS) : 100 + heightM;
 
-  it.each(SEEDS)(
-    'walk (a fix every 2 s): flat hour under 30 m; +50 m climb at least 85 percent, at most +30 m of noise (seed %i)',
-    (seed) => {
-      const flat = elevationGain(noisyTrack({ seed: seed + 200, durationS: 3600, stepS: 2 }), ELEV_HYSTERESIS_M.walk);
-      expect(flat).toBeLessThan(30);
-      const up = elevationGain(
-        noisyTrack({ seed: seed + 300, durationS: 3600, stepS: 2, truth: climb50 }),
-        ELEV_HYSTERESIS_M.walk
-      );
-      expect(up).toBeGreaterThanOrEqual(50 * 0.85);
-      expect(up).toBeLessThan(50 + 30);
-    }
+type Kind = 'walk' | 'run' | 'cycle';
+const STEP_S: Record<Kind, number> = { walk: 2, run: 1, cycle: 1 };
+const gainOf = (kind: Kind, track: Track) =>
+  elevationGain(track, ELEV_HYSTERESIS_M[kind], ELEV_SMOOTHING_WINDOW_S[kind])!;
+/** Mean of gain / truth over SEEDS (a single ride's noise can move it a lot either way). */
+function meanRatio(kind: Kind, truth: (s: number) => number, durationS: number, salt: number): number {
+  const expected = truthGain(truth, durationS);
+  const ratios = SEEDS.map(
+    (seed) => gainOf(kind, noisyTrack({ seed: seed * 31 + salt, durationS, stepS: STEP_S[kind], truth })) / expected
   );
+  return ratios.reduce((a, b) => a + b, 0) / ratios.length;
+}
 
-  it('run: a flat 45-minute run stays under 30 m', () => {
-    expect(elevationGain(noisyTrack({ seed: 7, durationS: 2700 }), ELEV_HYSTERESIS_M.run)).toBeLessThan(30);
+describe('elevationGain under GPS altitude noise: flat routes read flat', () => {
+  it.each([
+    ['cycle', RIDE_S],
+    ['run', 2700],
+    ['walk', 3600],
+  ] as const)('%s: flat for %i s stays at or under 30 m on every seed', (kind, durationS) => {
+    for (const seed of SEEDS) {
+      expect(gainOf(kind, noisyTrack({ seed, durationS, stepS: STEP_S[kind] }))).toBeLessThanOrEqual(30);
+    }
+  });
+});
+
+/**
+ * Truth-pinned: the expected number is the noise-free profile's gain. GPS-only altitude can't meet
+ * +-20 % on every single ride (see the route-metrics skill for the sweep); these pin the mean.
+ */
+describe('elevationGain under GPS altitude noise: real hills keep their height', () => {
+  it.each([
+    ['cycle: +-15 m rolling hills every 2.5 km at 6.5 m/s', 'cycle', rolling(15, 2500, 6.5), RIDE_S, 0.75, 1.2],
+    ['run: +-15 m rolling hills every 2.5 km at 3 m/s', 'run', rolling(15, 2500, 3), 2700, 0.8, 1.2],
+    ['walk: +-10 m rolling hills every 1 km at 1.4 m/s', 'walk', rolling(10, 1000, 1.4), 3600, 0.7, 1.2],
+    ['cycle: 30 m hills climbed in 70 s', 'cycle', shortHills(30, 70), 3760, 0.8, 1.2],
+    ['run: 30 m hills climbed in 90 s', 'run', shortHills(30, 90), 3000, 0.8, 1.2],
+  ] as const)('%s', (_name, kind, truth, durationS, low, high) => {
+    const r = meanRatio(kind, truth, durationS, 1);
+    expect(r).toBeGreaterThanOrEqual(low);
+    expect(r).toBeLessThanOrEqual(high);
+  });
+
+  // One long climb reads high: the counted valley and peak carry the noise's extremes.
+  it.each([
+    ['cycle: +120 m over 750 s', 'cycle', climb(1500, 2250, 120), RIDE_S],
+    ['run: +60 m over 800 s', 'run', climb(900, 1700, 60), 2700],
+    ['walk: +50 m over 700 s', 'walk', climb(1000, 1700, 50), 3600],
+  ] as const)('%s reads 100-130 percent', (_name, kind, truth, durationS) => {
+    const r = meanRatio(kind, truth, durationS, 2);
+    expect(r).toBeGreaterThanOrEqual(1);
+    expect(r).toBeLessThanOrEqual(1.3);
   });
 });
 
@@ -115,6 +149,20 @@ describe('elevationGain basics', () => {
     // 10 min flat at 100 m, 10 min climbing 0.1 m/s (+60 m), 10 min flat at 160 m.
     const alts = Array.from({ length: 1801 }, (_, s) => (s < 600 ? 100 : s < 1200 ? 100 + (s - 600) / 10 : 160));
     expect(elevationGain({ segments: [pts(alts)] }, 10)).toBe(60);
+  });
+
+  it('counts rolling hills valley to peak, in full (no threshold lost at each turn)', () => {
+    // Clean +-15 m hills, 10-minute period, 1 h: five whole 30 m rises; the 15 m half-rises at the
+    // start and the end are under the 18 m threshold.
+    const alts = Array.from({ length: 3601 }, (_, s) => 100 + 15 * Math.sin((2 * Math.PI * s) / 600));
+    const gain = elevationGain({ segments: [pts(alts)] }, 18, 60)!;
+    expect(gain).toBeGreaterThanOrEqual(0.95 * 150);
+    expect(gain).toBeLessThanOrEqual(150);
+  });
+
+  it('counts nothing for swings under the threshold', () => {
+    const alts = Array.from({ length: 3601 }, (_, s) => 100 + 4 * Math.sin((2 * Math.PI * s) / 600));
+    expect(elevationGain({ segments: [pts(alts)] }, 10, 60)).toBe(0);
   });
 
   it('ignores a single-fix spike', () => {
@@ -137,9 +185,9 @@ describe('elevationGain basics', () => {
   });
 
   it('analyzeTrack uses the same gain', () => {
-    const track = noisyTrack({ seed: 3, durationS: 1800, truth: climb120 });
-    expect(analyzeTrack(track, 1.5, ELEV_HYSTERESIS_M.cycle).elevGainM).toBe(
-      elevationGain(track, ELEV_HYSTERESIS_M.cycle)
+    const track = noisyTrack({ seed: 3, durationS: 1800, truth: rolling(15, 2500, 6.5) });
+    expect(analyzeTrack(track, 1.5, ELEV_HYSTERESIS_M.cycle, ELEV_SMOOTHING_WINDOW_S.cycle).elevGainM).toBe(
+      elevationGain(track, ELEV_HYSTERESIS_M.cycle, ELEV_SMOOTHING_WINDOW_S.cycle)
     );
   });
 });

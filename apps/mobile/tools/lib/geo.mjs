@@ -7,15 +7,30 @@ export const EARTH_RADIUS_M = 6371008.8;
 export const PROFILES = {
   // speeds in m/s; maxSpeed is the outlier-rejection ceiling, movingSpeed the auto-pause floor,
   // minStep the jitter filter (metres) — keep in sync with the Recording TrackingProfile;
-  // elevHysteresis with packages/core/src/constants/tracking.ts ELEV_HYSTERESIS_M
-  walk: { speed: 1.4, speedJitter: 0.2, maxSpeed: 4, movingSpeed: 0.5, minStep: 3, elevHysteresis: 10 },
-  run: { speed: 3.0, speedJitter: 0.4, maxSpeed: 8, movingSpeed: 1.0, minStep: 4, elevHysteresis: 10 },
-  cycle: { speed: 6.5, speedJitter: 1.5, maxSpeed: 25, movingSpeed: 1.5, minStep: 6, elevHysteresis: 10 },
+  walk: {
+    speed: 1.4,
+    speedJitter: 0.2,
+    maxSpeed: 4,
+    movingSpeed: 0.5,
+    minStep: 3,
+    elevHysteresis: 15,
+    elevWindow: 180,
+  },
+  run: { speed: 3.0, speedJitter: 0.4, maxSpeed: 8, movingSpeed: 1.0, minStep: 4, elevHysteresis: 18, elevWindow: 120 },
+  cycle: {
+    speed: 6.5,
+    speedJitter: 1.5,
+    maxSpeed: 25,
+    movingSpeed: 1.5,
+    minStep: 6,
+    elevHysteresis: 18,
+    elevWindow: 120,
+  },
 };
 
-// Elevation smoothing: centred time window (s) and median half-width (fixes) — keep in sync with
-// packages/core ELEV_SMOOTHING_WINDOW_S and the shared-kernel elevationGain.
-export const ELEV_WINDOW_S = 180;
+// Elevation: elevHysteresis is the smallest valley-to-peak swing (m) that counts, elevWindow the
+// centred smoothing window (s) — packages/core ELEV_HYSTERESIS_M, ELEV_SMOOTHING_WINDOW_S. Median
+// half-width (fixes) of the spike filter in front of it.
 export const ELEV_MEDIAN_HALF = 2;
 
 const toRad = (d) => (d * Math.PI) / 180;

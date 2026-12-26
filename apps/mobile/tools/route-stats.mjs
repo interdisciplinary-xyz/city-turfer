@@ -7,7 +7,7 @@
 
 import { readFileSync } from 'node:fs';
 
-import { ELEV_MEDIAN_HALF, ELEV_WINDOW_S, haversine, parseGpx, PROFILES } from './lib/geo.mjs';
+import { ELEV_MEDIAN_HALF, haversine, parseGpx, PROFILES } from './lib/geo.mjs';
 
 const argv = process.argv.slice(2);
 const file = argv.find((a) => !a.startsWith('--') && argv[argv.indexOf(a) - 1] !== '--type');
@@ -81,7 +81,8 @@ for (let i = 1; i < kept.length; i++) {
 }
 
 // 4. Elevation gain: a 5-fix median (spikes), a moving average over a centred time window (GPS
-// altitude error drifts for tens of seconds), then hysteresis to ignore what noise is left.
+// altitude error drifts for tens of seconds), then turning points: altitude must reverse by at least
+// elevHysteresis metres to confirm a peak or valley; gain sums the rises between them.
 const elePts = kept.map((p, i) => ({ ele: p.ele, t: p.t ?? i * 1000 })).filter((p) => p.ele != null);
 let gain = 0;
 let loss = 0;
@@ -94,20 +95,42 @@ if (elePts.length >= 5) {
   const med = elePts.map((_, i) =>
     median(elePts.slice(Math.max(0, i - ELEV_MEDIAN_HALF), i + ELEV_MEDIAN_HALF + 1).map((p) => p.ele))
   );
-  const halfMs = (ELEV_WINDOW_S * 1000) / 2;
+  const halfMs = (profile.elevWindow * 1000) / 2;
   const smooth = elePts.map((p) => {
     const w = med.filter((_, j) => Math.abs(elePts[j].t - p.t) <= halfMs);
     return w.reduce((s, e) => s + e, 0) / w.length;
   });
-  let ref = smooth[0];
+  const h = profile.elevHysteresis;
+  const turns = [];
+  let dir = 0;
+  let min = smooth[0];
+  let max = smooth[0];
+  let ext = smooth[0];
   for (const e of smooth) {
-    if (e - ref >= profile.elevHysteresis) {
-      gain += e - ref;
-      ref = e;
-    } else if (ref - e >= profile.elevHysteresis) {
-      loss += ref - e;
-      ref = e;
+    if (dir === 0) {
+      min = Math.min(min, e);
+      max = Math.max(max, e);
+      if (e - min >= h) {
+        turns.push(min);
+        [dir, ext] = [1, e];
+      } else if (max - e >= h) {
+        turns.push(max);
+        [dir, ext] = [-1, e];
+      }
+    } else if ((e - ext) * dir > 0) {
+      ext = e; // still going the same way
+    } else if (Math.abs(e - ext) >= h) {
+      turns.push(ext);
+      [dir, ext] = [-dir, e];
     }
+  }
+  if (dir !== 0) {
+    turns.push(ext);
+  }
+  for (let i = 1; i < turns.length; i++) {
+    const d = turns[i] - turns[i - 1];
+    gain += Math.max(0, d);
+    loss += Math.max(0, -d);
   }
 }
 
