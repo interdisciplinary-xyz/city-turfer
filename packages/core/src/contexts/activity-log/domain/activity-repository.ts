@@ -13,9 +13,7 @@ export interface ActivityRepository {
   exists(id: string): Promise<boolean>;
   get(id: string): Promise<Activity | null>;
   /**
-   * Atomic: activity + (on first save) its track + pulled events → outbox. Saving an Activity that
-   * exists updates its name, time zone, rename time and elevation gain (the only state that changes
-   * without a new track). A restored Activity also
+   * Atomic: activity + (on first save) its track + pulled events → outbox. A restored Activity also
    * brings its gap routes and when they were checked (`gaps`), in the same transaction.
    */
   save(
@@ -33,6 +31,11 @@ export interface ActivityRepository {
   trackOf(id: string): Promise<TrackPoint[]>;
   /** Atomic: updated totals + replaced track + pulled events → outbox. */
   saveCorrection(activity: Activity, track: readonly TrackPoint[]): Promise<void>;
+  /**
+   * Only the elevation gain column (data repair). Never `save`: a rename in flight would be lost, or
+   * would write the old gain back.
+   */
+  saveElevationGain(id: string, elevGainM: number | null): Promise<void>;
   allIds(): Promise<string[]>;
   /** Activities saved before their time zone was kept (data repair). */
   idsWithoutTimeZone(): Promise<string[]>;

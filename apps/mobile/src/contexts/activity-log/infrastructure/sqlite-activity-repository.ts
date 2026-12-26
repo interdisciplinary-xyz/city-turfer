@@ -118,8 +118,7 @@ export class SqliteActivityRepository implements ActivityRepository {
       await tx.run(
         `INSERT INTO log_activities (id, type, name, started_at, ended_at, distance_m, moving_s, elapsed_s, elev_gain_m, splits, bbox, preview, created_at, time_zone, renamed_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(id) DO UPDATE SET name = excluded.name, time_zone = excluded.time_zone, renamed_at = excluded.renamed_at,
-           elev_gain_m = excluded.elev_gain_m`,
+         ON CONFLICT(id) DO UPDATE SET name = excluded.name, time_zone = excluded.time_zone, renamed_at = excluded.renamed_at`,
         [
           s.id,
           s.type,
@@ -242,6 +241,10 @@ export class SqliteActivityRepository implements ActivityRepository {
     return (
       (await this.db.first<{ type: Row['type'] }>('SELECT type FROM log_activities WHERE id = ?', [id]))?.type ?? null
     );
+  }
+
+  async saveElevationGain(id: string, elevGainM: number | null) {
+    await this.db.run('UPDATE log_activities SET elev_gain_m = ? WHERE id = ?', [elevGainM, id]);
   }
 
   async saveGapRoutes(id: string, routes: readonly GapRoute[], now: number) {

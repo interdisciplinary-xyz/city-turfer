@@ -286,7 +286,8 @@ export class RecomputeElevationGain {
       if (points.length === 0 || !activity.recomputeElevationGain(trackFromPoints(points))) {
         continue;
       }
-      await this.d.activities.save(activity);
+      // Only the gain column: a rename while this runs must neither be lost nor undo the repair.
+      await this.d.activities.saveElevationGain(id, activity.toState().summary.elevGainM);
       changed++;
     }
     return { checked: ids.length, changed };
