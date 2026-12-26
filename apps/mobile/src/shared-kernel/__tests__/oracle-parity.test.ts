@@ -23,6 +23,9 @@ const DISTANCE_TOL = 0.03;
 const MOVING_TOL = 0.05;
 const SPLIT_TOL = 0.1;
 const SPLIT_LOW_TOL = 0.3; // run fixture has a pause inside one split (difference 2)
+// Elevation: same algorithm; only the accepted fixes differ (difference 3), plus rounding.
+const ELEV_TOL_M = 10;
+const ELEV_TOL = 0.1;
 
 const FIXTURES: [string, ActivityType][] = [
   ['walk-2k.gpx', 'walk'],
@@ -35,7 +38,8 @@ describe.each(FIXTURES)('app vs oracle on %s', (file, type) => {
   const fixes = loadFixes(file);
   const session = RecordingSession.start('s', type, fixes[0].t);
   const accepted = session.ingest(fixes);
-  const stats = analyzeTrack(trackFromPoints(accepted), trackingProfileFor(type).movingSpeedMps);
+  const profile = trackingProfileFor(type);
+  const stats = analyzeTrack(trackFromPoints(accepted), profile.movingSpeedMps, profile.elevHysteresisM);
 
   it('oracle reports the fixture type', () => expect(oracle.type).toBe(type));
 
@@ -49,6 +53,13 @@ describe.each(FIXTURES)('app vs oracle on %s', (file, type) => {
 
   it('moving time within tolerance', () => {
     expect(Math.abs(stats.movingS - oracle.movingS) / oracle.movingS).toBeLessThan(MOVING_TOL);
+  });
+
+  it('elevation gain within tolerance', () => {
+    expect(stats.elevGainM).not.toBeNull();
+    expect(Math.abs(stats.elevGainM! - oracle.elevGainM)).toBeLessThanOrEqual(
+      Math.max(ELEV_TOL_M, oracle.elevGainM * ELEV_TOL)
+    );
   });
 
   it('same number of full-kilometre splits (+-1)', () => {

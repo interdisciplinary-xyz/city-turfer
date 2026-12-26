@@ -118,7 +118,8 @@ export class SqliteActivityRepository implements ActivityRepository {
       await tx.run(
         `INSERT INTO log_activities (id, type, name, started_at, ended_at, distance_m, moving_s, elapsed_s, elev_gain_m, splits, bbox, preview, created_at, time_zone, renamed_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(id) DO UPDATE SET name = excluded.name, time_zone = excluded.time_zone, renamed_at = excluded.renamed_at`,
+         ON CONFLICT(id) DO UPDATE SET name = excluded.name, time_zone = excluded.time_zone, renamed_at = excluded.renamed_at,
+           elev_gain_m = excluded.elev_gain_m`,
         [
           s.id,
           s.type,

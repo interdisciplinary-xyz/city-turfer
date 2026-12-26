@@ -375,3 +375,40 @@ describe('Gap routes: estimated street paths across recording gaps', () => {
     expect(row.estimated_moving_s).toBeLessThan(gapS); // not the whole gap: standing still is not moving
   });
 });
+
+describe('Data repair: elevation gain recomputed from stored tracks (recompute-elevation-gain-v1)', () => {
+  const asPoints = (file: string) => loadFixes(file).map((x) => ({ ...x, segment: 0 }));
+
+  it('replaces the old noisy gain with the smoothed one, touches nothing else, runs once', async () => {
+    const { c, db } = await setup();
+    await c.activityLog.importActivity.execute({ id: 'ride', type: 'cycle', points: asPoints('cycle-20k.gpx') });
+    const noAlt = asPoints('walk-2k.gpx').map((p) => ({ ...p, t: p.t + 86_400_000, alt: null }));
+    await c.activityLog.importActivity.execute({ id: 'no-alt', type: 'walk', points: noAlt });
+    await c.dispatcher.dispatchPending();
+    const fresh = await c.activityLog.detail.execute('ride');
+    // As saved before the fix (a flat ride read +1225 m).
+    await db.run("UPDATE log_activities SET elev_gain_m = 1225 WHERE id = 'ride'");
+    const ran = await db.all('SELECT name FROM sys_jobs');
+
+    await c.runMaintenance();
+
+    const after = await c.activityLog.detail.execute('ride');
+    expect(after!.elevGainM).toBe(fresh!.elevGainM);
+    expect(after!.elevGainM).not.toBe(1225);
+    // Same number as the oracle on the same GPX (tools/route-stats.mjs; it filters fixes its own way).
+    const oracle = oracleStats('cycle-20k.gpx');
+    expect(Math.abs(after!.elevGainM! - oracle.elevGainM)).toBeLessThanOrEqual(oracle.elevGainM * 0.1);
+    expect({ ...after, elevGainM: 0 }).toEqual({ ...fresh, elevGainM: 0 }); // nothing else changed
+    expect((await c.activityLog.detail.execute('no-alt'))!.elevGainM).toBeNull();
+    expect(await db.first("SELECT result FROM sys_jobs WHERE name = 'recompute-elevation-gain-v1'")).toEqual({
+      result: JSON.stringify({ checked: 2, changed: 1 }),
+    });
+    expect(ran).not.toContainEqual({ name: 'recompute-elevation-gain-v1' });
+
+    // Idempotent, and once per database.
+    expect(await c.activityLog.recomputeElevationGain.execute()).toEqual({ checked: 2, changed: 0 });
+    await db.run("UPDATE log_activities SET elev_gain_m = 1225 WHERE id = 'ride'");
+    await c.runMaintenance();
+    expect((await c.activityLog.detail.execute('ride'))!.elevGainM).toBe(1225);
+  });
+});

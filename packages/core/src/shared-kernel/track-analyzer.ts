@@ -1,4 +1,5 @@
 import { EARTH_RADIUS_M } from '../constants/geo';
+import { ELEV_HYSTERESIS_M, ELEV_SMOOTHING_WINDOW_S } from '../constants/tracking';
 import { distanceM, type GeoPoint } from './geo';
 import type { Track } from './track';
 
@@ -19,7 +20,11 @@ export interface TrackStats {
  * Pure track analytics. Distance is summed within segments only; moving time
  * counts intervals whose speed is at least `movingSpeed` (m/s).
  */
-export function analyzeTrack(track: Track, movingSpeed: number, elevHysteresisM = 3): TrackStats {
+export function analyzeTrack(
+  track: Track,
+  movingSpeed: number,
+  elevHysteresisM: number = ELEV_HYSTERESIS_M.run
+): TrackStats {
   let distance = 0;
   let moving = 0;
   const splits: Split[] = [];
@@ -63,23 +68,48 @@ export function analyzeTrack(track: Track, movingSpeed: number, elevHysteresisM 
   };
 }
 
-/** 5-point moving average, then hysteresis, per segment. Null when no altitude data. */
-export function elevationGain(track: Track, hysteresisM: number): number | null {
+/** Fixes each side of the spike-rejecting median (5 fixes in all). */
+const ELEV_MEDIAN_HALF = 2;
+
+/**
+ * Metres climbed, per segment: a 5-fix median (drops single-fix spikes), then a moving average over
+ * a centred time window of `windowS` seconds (GPS altitude error drifts over tens of seconds, so a
+ * window counted in fixes is far too short at 1 Hz), then hysteresis: a rise counts only once the
+ * smoothed altitude is `hysteresisM` above the last reference. Null when no segment has 5 altitudes.
+ */
+export function elevationGain(
+  track: Track,
+  hysteresisM: number,
+  windowS: number = ELEV_SMOOTHING_WINDOW_S
+): number | null {
   let gain = 0;
   let any = false;
   for (const seg of track.segments) {
-    const eles = seg.map((p) => p.alt).filter((a): a is number => a != null);
-    if (eles.length < 5) {
+    const pts = seg.filter((p) => p.alt != null && Number.isFinite(p.alt));
+    if (pts.length < 5) {
       continue;
     }
     any = true;
-    const smooth = eles.map((_, i) => {
-      const w = eles.slice(Math.max(0, i - 2), i + 3);
-      return w.reduce((s, e) => s + e, 0) / w.length;
-    });
-    let ref = smooth[0];
-    for (const e of smooth) {
-      if (e - ref >= hysteresisM) {
+    const alts = pts.map((p) => p.alt as number);
+    const median = alts.map((_, i) =>
+      medianOf(alts.slice(Math.max(0, i - ELEV_MEDIAN_HALF), i + ELEV_MEDIAN_HALF + 1))
+    );
+    const halfMs = (windowS * 1000) / 2;
+    let lo = 0;
+    let hi = 0;
+    let sum = 0;
+    let ref: number | null = null;
+    for (let i = 0; i < pts.length; i++) {
+      while (hi < pts.length && pts[hi].t <= pts[i].t + halfMs) {
+        sum += median[hi++];
+      }
+      while (lo < i && pts[lo].t < pts[i].t - halfMs) {
+        sum -= median[lo++];
+      }
+      const e = sum / (hi - lo);
+      if (ref == null) {
+        ref = e;
+      } else if (e - ref >= hysteresisM) {
         gain += e - ref;
         ref = e;
       } else if (ref - e >= hysteresisM) {
@@ -88,6 +118,12 @@ export function elevationGain(track: Track, hysteresisM: number): number | null 
     }
   }
   return any ? Math.round(gain) : null;
+}
+
+function medianOf(values: readonly number[]): number {
+  const s = [...values].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
 /** Douglas–Peucker in local metres. For rendering only — never simplify stored data. */

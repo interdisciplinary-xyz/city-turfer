@@ -7,7 +7,7 @@
 
 import { readFileSync } from 'node:fs';
 
-import { haversine, parseGpx, PROFILES } from './lib/geo.mjs';
+import { ELEV_MEDIAN_HALF, ELEV_WINDOW_S, haversine, parseGpx, PROFILES } from './lib/geo.mjs';
 
 const argv = process.argv.slice(2);
 const file = argv.find((a) => !a.startsWith('--') && argv[argv.indexOf(a) - 1] !== '--type');
@@ -80,13 +80,23 @@ for (let i = 1; i < kept.length; i++) {
   }
 }
 
-// 4. Elevation gain: 5-point moving average, then hysteresis to ignore noise.
-const eles = kept.map((p) => p.ele).filter((e) => e != null);
+// 4. Elevation gain: a 5-fix median (spikes), a moving average over a centred time window (GPS
+// altitude error drifts for tens of seconds), then hysteresis to ignore what noise is left.
+const elePts = kept.map((p, i) => ({ ele: p.ele, t: p.t ?? i * 1000 })).filter((p) => p.ele != null);
 let gain = 0;
 let loss = 0;
-if (eles.length > 5) {
-  const smooth = eles.map((_, i) => {
-    const w = eles.slice(Math.max(0, i - 2), i + 3);
+if (elePts.length >= 5) {
+  const median = (vs) => {
+    const s = [...vs].sort((a, b) => a - b);
+    const m = s.length >> 1;
+    return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  };
+  const med = elePts.map((_, i) =>
+    median(elePts.slice(Math.max(0, i - ELEV_MEDIAN_HALF), i + ELEV_MEDIAN_HALF + 1).map((p) => p.ele))
+  );
+  const halfMs = (ELEV_WINDOW_S * 1000) / 2;
+  const smooth = elePts.map((p) => {
+    const w = med.filter((_, j) => Math.abs(elePts[j].t - p.t) <= halfMs);
     return w.reduce((s, e) => s + e, 0) / w.length;
   });
   let ref = smooth[0];

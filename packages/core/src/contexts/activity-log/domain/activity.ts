@@ -5,6 +5,7 @@ import {
   type BoundingBox,
   boundingBoxOf,
   DomainError,
+  elevationGain,
   pointsOf,
   simplify,
   type Split,
@@ -232,6 +233,19 @@ export class Activity {
       return false;
     }
     this.state = { ...this.state, timeZone: tz };
+    return true;
+  }
+
+  /**
+   * Data repair after the elevation algorithm changed: the gain again from the stored track, nothing
+   * else touched. True when the number changed. No event: no other context reads the gain.
+   */
+  recomputeElevationGain(track: Track): boolean {
+    const elevGainM = elevationGain(track, ELEV_HYSTERESIS_M[this.state.type]);
+    if (elevGainM === this.state.summary.elevGainM) {
+      return false;
+    }
+    this.state = { ...this.state, summary: { ...this.state.summary, elevGainM } };
     return true;
   }
 

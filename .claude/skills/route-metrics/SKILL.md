@@ -58,18 +58,25 @@ Planned, not built:
 Raw GPS altitude error is ±10–20 m and drifts slowly. Summing raw deltas overstates gain by 2–5×.
 You can see it in the fixtures:
 `node apps/mobile/tools/gen-route.mjs --type run --km 5 --format json` reports a true gain of ~63 m,
-while `route-stats.mjs` on the same GPX reads ~200 m.
+while a plain 5-point average of the same GPX read ~200 m (`route-stats.mjs` now reads ~30 m: the
+smoothing below trades small rolling hills for not inventing climbs).
 
-Built (`elevationGain`): per segment, a 5-point moving average, then hysteresis. A climb counts only
-once altitude has moved ≥ `ELEV_HYSTERESIS_M` (3 m walk/run, 5 m cycle) from the last reference
-point. Segments with fewer than 5 altitudes are skipped; no altitude at all → `null`.
+Built (`elevationGain`): per segment, a 5-fix median (drops single-fix spikes), then a moving
+average over a centred **time** window (`ELEV_SMOOTHING_WINDOW_S`, 180 s), then hysteresis: a climb
+counts only once the smoothed altitude has risen `ELEV_HYSTERESIS_M` (10 m, every type: the error is
+the phone's) above the last reference. A window counted in fixes is far too short at 1 Hz: the old
+5-point average read a flat 75-minute ride along the Vistula as +1225 m. Trade-off: swings under ~10
+m, or hills climbed in under ~2 minutes, are undercounted. Segments with fewer than 5 altitudes are
+skipped; no altitude at all → `null`. At intake, an altitude whose vertical accuracy is worse than
+`MAX_VERTICAL_ACCURACY_M` (20 m) is dropped (`toFixOn`, `toHealthRoutePoint`). The oracle
+(`route-stats.mjs` step 4) runs the same algorithm; `oracle-parity.test.ts` and
+`packages/core/src/shared-kernel/__tests__/elevation-gain.test.ts` (seeded noisy rides) pin it.
 
 Planned, in order of preference:
 
 1. **Barometer** (`expo-sensors` `Barometer`; iOS also reports `relativeAltitude`): relative changes
    for gain/loss, GPS only as an absolute offset; store pressure per point (needs a migration).
-2. Ignore points with `altitudeAccuracy > 15` (`Fix` doesn't carry that field yet).
-3. Correct with a DEM service.
+2. Correct with a DEM service.
 
 Label elevation as approximate in the UI unless it came from the barometer.
 
