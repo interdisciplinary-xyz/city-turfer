@@ -41,4 +41,23 @@ describe('activityStats', () => {
     expect(s.byType.walk).toMatchObject({ count: 2, distanceM: 5000 });
     expect(s.allTime).toMatchObject({ count: 4, distanceM: 16_000 });
   });
+
+  it('counts active days: distinct local days, on the day an activity started', () => {
+    const s = activityStats(
+      [
+        item('a', 'walk', at(2026, 10, 16, 8), 1000),
+        item('b', 'run', at(2026, 10, 16, 19), 1000), // same day: one active day
+        item('c', 'cycle', at(2026, 10, 15, 23), 1000), // late evening counts on its own day
+        item('d', 'walk', at(2026, 10, 16, 0), 1000), // midnight belongs to the new day
+        item('e', 'walk', at(2025, 10, 16), 1000), // same date a year earlier is another day
+      ],
+      now
+    );
+    expect(s.activeDays).toBe(3);
+    expect(s.allTime.distanceM).toBe(5000);
+  });
+
+  it('has no active days without activities', () => {
+    expect(activityStats([], now).activeDays).toBe(0);
+  });
 });

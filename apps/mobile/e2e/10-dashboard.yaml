@@ -6,6 +6,8 @@ tags: [dashboard]
 - tapOn: { id: 'tab-dashboard' }
 - assertVisible: { id: 'dashboard-greeting' }
 - assertVisible: { id: 'dashboard-week-distance' }
+- scrollUntilVisible: { element: { id: 'dashboard-total-distance' } }
+- assertVisible: { id: 'dashboard-active-days' }
 - tapOn: { id: 'recent-item-0' }
 - extendedWaitUntil: { visible: { id: 'turf-gained' }, timeout: 15000 }
 - runFlow: subflows/back.yaml
