@@ -16,5 +16,6 @@
   "seeAll": "See all ›",
   "seeAllLabel": "See all activities",
   "totalDistance": "Total distance",
-  "activeDays": "Active days"
+  "activeDays": "Active days",
+  "daysSinceFirst": "Days since start"
 }

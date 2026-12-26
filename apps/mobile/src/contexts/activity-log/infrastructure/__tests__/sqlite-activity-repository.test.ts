@@ -182,3 +182,29 @@ describe('SqliteActivityRepository: rename, time zone, restore', () => {
     expect(await repo.exists('r2')).toBe(false);
   });
 });
+
+describe('SqliteActivityRepository: first start', () => {
+  const at = (id: string, startedAt: number) => {
+    const shifted = points.map((p) => ({ ...p, t: p.t - T0 + startedAt }));
+    return Activity.record({
+      id,
+      type: 'walk',
+      startedAt,
+      endedAt: startedAt + 180_000,
+      track: trackFromPoints(shifted),
+      now: startedAt,
+      resumedSegments: null,
+    });
+  };
+
+  it('is the earliest start over every Activity, whatever the list limit', async () => {
+    const { repo } = await setup();
+    expect(await repo.firstStartedAt()).toBeNull();
+    const day = 86_400_000;
+    await repo.save(at('newer', T0 + 30 * day), points);
+    await repo.save(at('oldest', T0), points);
+    await repo.save(at('middle', T0 + 10 * day), points);
+    expect((await repo.list(1)).map((a) => a.id)).toEqual(['newer']); // a capped list misses it…
+    expect(await repo.firstStartedAt()).toBe(T0); // …the query does not
+  });
+});

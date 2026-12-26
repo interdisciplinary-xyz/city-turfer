@@ -27,6 +27,20 @@ const add = (t: Totals, a: ActivityListItem) => {
   t.movingS += a.movingS;
 };
 
+/** Calendar days from the local day of the first Activity to today (0 on that day); null without one. */
+export function daysSince(firstStartedAt: number | null, now: number): number | null {
+  return firstStartedAt == null ? null : Math.max(0, localDaysBetween(firstStartedAt, now));
+}
+
+/** Whole local calendar days from `from` to `to` (DST-proof: compares dates, never 24 h steps). */
+function localDaysBetween(from: number, to: number): number {
+  const utcDay = (ms: number) => {
+    const d = new Date(ms);
+    return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  };
+  return Math.round((utcDay(to) - utcDay(from)) / 86_400_000);
+}
+
 /** Totals for the Stats tab; distances include street-routed gap estimates (as in History). */
 export function activityStats(items: readonly ActivityListItem[], now: number, weekCount = 8): ActivityStats {
   const current = weekStartOf(now);
