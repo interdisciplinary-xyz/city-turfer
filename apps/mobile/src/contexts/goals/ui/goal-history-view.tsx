@@ -10,7 +10,7 @@ import { usePalette } from '@/ui-kit/theme';
 
 import type { GoalMonth, LocalDay } from '../contract';
 import { type GoalHistoryViewProps, HISTORY_PAGE_MONTHS } from './goal-card.constants';
-import { localDayMs, monthCells, movingFigure, weekdayNames } from './goal-days';
+import { localDayMs, monthCells, monthMetText, movingFigure, weekdayNames } from './goal-days';
 import { useGoalHistory } from './hooks';
 
 /**
@@ -51,14 +51,7 @@ const MonthCard = memo(function MonthCard({ month, today }: { month: GoalMonth; 
   const { summary } = month;
   const cells = monthCells(month, today, t);
   const time = movingFigure(summary.movingS);
-  // The running month invites; a past one states its figure.
-  const running = month.days.at(-1)?.day === today;
-  const metText =
-    summary.goalDays === 0
-      ? t('month.noGoal')
-      : running && summary.metDays === 0
-        ? t('month.fresh')
-        : t('month.met', { met: summary.metDays, total: summary.goalDays });
+  const metText = monthMetText(summary, month.days.at(-1)?.day === today, t);
   const average = movingFigure(summary.averageMovingS);
   return (
     <Card testID={`goal-month-${month.month}`} style={s.card}>

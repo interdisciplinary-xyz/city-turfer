@@ -2,7 +2,7 @@ import type { T } from '@/i18n';
 import type { DayStripDay, MonthGridDay } from '@/ui-kit/components';
 import { formatDayMonthLong, formatWeekday, formatWeekdayShort } from '@/ui-kit/format';
 
-import type { GoalDay, GoalMonth, LocalDay } from '../contract';
+import type { GoalDay, GoalMonth, GoalMonthSummary, LocalDay } from '../contract';
 
 /** Whole minutes shown for moving seconds (rounded down: 29:59 is not yet 30). */
 export const minutesOf = (movingS: number): number => Math.floor(Math.max(0, movingS) / 60);
@@ -83,4 +83,18 @@ export function movingFigure(movingS: number): { value: string; unit: string } {
   return minutes < 60
     ? { value: String(minutes), unit: 'min' }
     : { value: `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`, unit: 'h' };
+}
+
+/**
+ * The month's headline, never a scoreboard of misses: a month without a goal says so, the running
+ * month with nothing met yet invites, a past one with nothing met states how long the goal was set.
+ */
+export function monthMetText(summary: GoalMonthSummary, running: boolean, t: T<'goals'>): string {
+  if (summary.goalDays === 0) {
+    return t('month.noGoal');
+  }
+  if (summary.metDays === 0) {
+    return running ? t('month.fresh') : t('month.set', { total: summary.goalDays });
+  }
+  return t('month.met', { met: summary.metDays, total: summary.goalDays });
 }

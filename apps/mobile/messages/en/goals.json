@@ -35,6 +35,7 @@
   "month": {
     "fresh": "Every day starts fresh",
     "met": "{met, plural, one {Goal met on # of {total, plural, one {{total} day} other {{total} days}}} other {Goal met on # of {total, plural, one {{total} day} other {{total} days}}}}",
+    "set": "{total, plural, one {Goal set on # day} other {Goal set on # days}}",
     "noGoal": "No goal set this month",
     "time": "Moving time",
     "average": "Daily average",

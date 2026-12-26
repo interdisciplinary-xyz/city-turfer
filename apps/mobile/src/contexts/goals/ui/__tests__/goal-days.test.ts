@@ -1,7 +1,7 @@
 import { translator } from '@/i18n/translator';
 
 import type { GoalDay, GoalMonth } from '../../contract';
-import { monthCells, movingFigure, weekdayNames } from '../goal-days';
+import { monthCells, monthMetText, movingFigure, weekdayNames } from '../goal-days';
 
 const day = (d: string, minutes: number, goalMinutes: number | null = 30): GoalDay => ({
   day: d,
@@ -73,4 +73,27 @@ it('words the month in English and in every Polish plural', () => {
     'Cel osiągnięty: 14 z 19 dni',
   ]);
   expect(pl('month.met', { met: 1, total: 1 })).toBe('Cel osiągnięty: 1 z 1 dnia');
+});
+
+describe('monthMetText', () => {
+  const summary = (goalDays: number, metDays: number) => ({
+    goalDays,
+    metDays,
+    movingS: 0,
+    averageMovingS: 0,
+    longestStreak: 0,
+  });
+
+  it.each([
+    ['en', 0, 0, false, 'No goal set this month'],
+    ['en', 30, 0, true, 'Every day starts fresh'],
+    ['en', 30, 0, false, 'Goal set on 30 days'], // never "met on 0 of 30"
+    ['en', 1, 0, false, 'Goal set on 1 day'],
+    ['en', 30, 12, false, 'Goal met on 12 of 30 days'],
+    ['pl', 30, 0, false, 'Cel ustawiony: 30 dni'],
+    ['pl', 22, 0, false, 'Cel ustawiony: 22 dni'],
+    ['pl', 1, 0, false, 'Cel ustawiony: 1 dzień'],
+  ] as const)('%s: %i goal days, %i met, running %s → %s', (locale, goalDays, metDays, running, text) => {
+    expect(monthMetText(summary(goalDays, metDays), running, translator('goals', locale))).toBe(text);
+  });
 });
