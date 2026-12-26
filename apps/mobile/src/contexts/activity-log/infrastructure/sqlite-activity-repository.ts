@@ -279,6 +279,11 @@ export class SqliteActivityRepository implements ActivityRepository {
     return r?.at ?? null;
   }
 
+  async firstStartedAt(): Promise<number | null> {
+    const r = await this.db.first<{ at: number | null }>('SELECT MIN(started_at) AS at FROM log_activities');
+    return r?.at ?? null;
+  }
+
   timeline(): Promise<ActivityTimeRange[]> {
     return this.db.all<ActivityTimeRange>(
       'SELECT id, started_at AS startedAt, ended_at AS endedAt FROM log_activities ORDER BY started_at, id'

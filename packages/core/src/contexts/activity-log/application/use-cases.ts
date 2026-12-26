@@ -439,6 +439,14 @@ export class ActivityStartsQuery {
   }
 }
 
+/** When the first Activity started (epoch ms), over every Activity, not a capped list; null without any. */
+export class FirstActivityStartQuery {
+  constructor(private readonly d: Pick<ActivityLogDeps, 'activities'>) {}
+  execute(): Promise<number | null> {
+    return this.d.activities.firstStartedAt();
+  }
+}
+
 export class GetActivityDetail {
   constructor(private readonly d: ActivityLogDeps) {}
   async execute(id: string): Promise<ActivityDetail | null> {
