@@ -29,5 +29,16 @@
   "decrease": "Decrease goal by 5 minutes",
   "increase": "Increase goal by 5 minutes",
   "save": "Save",
-  "off": "Turn off the daily goal"
+  "off": "Turn off the daily goal",
+  "calendar": "See calendar",
+  "calendarLabel": "See the daily goal calendar",
+  "month": {
+    "fresh": "Every day starts fresh",
+    "met": "{met, plural, one {Goal met on # of {total, plural, one {{total} day} other {{total} days}}} other {Goal met on # of {total, plural, one {{total} day} other {{total} days}}}}",
+    "noGoal": "No goal set this month",
+    "time": "Moving time",
+    "average": "Daily average",
+    "streak": "Longest streak",
+    "days": "{count, plural, one {day} other {days}}"
+  }
 }

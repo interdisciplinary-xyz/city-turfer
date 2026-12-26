@@ -1,8 +1,8 @@
 import type { T } from '@/i18n';
-import type { DayStripDay } from '@/ui-kit/components';
-import { formatWeekday, formatWeekdayShort } from '@/ui-kit/format';
+import type { DayStripDay, MonthGridDay } from '@/ui-kit/components';
+import { formatDayMonthLong, formatWeekday, formatWeekdayShort } from '@/ui-kit/format';
 
-import type { GoalDay, LocalDay } from '../contract';
+import type { GoalDay, GoalMonth, LocalDay } from '../contract';
 
 /** Whole minutes shown for moving seconds (rounded down: 29:59 is not yet 30). */
 export const minutesOf = (movingS: number): number => Math.floor(Math.max(0, movingS) / 60);
@@ -16,13 +16,20 @@ export function localDayMs(day: LocalDay): number {
   return new Date(y, m - 1, d, 12).getTime();
 }
 
+/** A day spelled out for a screen reader. */
+function dayLabel(d: GoalDay, name: string, t: T<'goals'>): string {
+  const done = minutesOf(d.movingS);
+  return d.goalMinutes == null
+    ? t('dayNoGoal', { day: name, done })
+    : t('dayLabel', { day: name, done, goal: d.goalMinutes, met: d.met ? 'yes' : 'no' });
+}
+
 /** The week as day-strip columns: Intl weekday names, units spelled out for a screen reader. */
 export function stripDays(week: GoalDay[], t: T<'goals'>, locale?: string): DayStripDay[] {
   return week.map((d, i) => {
     const ms = localDayMs(d.day);
     const today = i === week.length - 1;
     const name = today ? t('today') : formatWeekday(ms, locale);
-    const done = minutesOf(d.movingS);
     return {
       key: d.day,
       label: formatWeekdayShort(ms, locale),
@@ -30,11 +37,50 @@ export function stripDays(week: GoalDay[], t: T<'goals'>, locale?: string): DayS
       met: d.met,
       noTarget: d.goalMinutes == null,
       current: today,
-      accessibilityLabel:
-        d.goalMinutes == null
-          ? t('dayNoGoal', { day: name, done })
-          : t('dayLabel', { day: name, done, goal: d.goalMinutes, met: d.met ? 'yes' : 'no' }),
+      accessibilityLabel: dayLabel(d, name, t),
       testID: `goal-day-${i}`,
     };
   });
+}
+
+/** Short weekday names, Monday first (5 January 2026 was a Monday). */
+export const weekdayNames = (locale?: string): string[] =>
+  Array.from({ length: 7 }, (_, i) => formatWeekdayShort(new Date(2026, 0, 5 + i, 12).getTime(), locale));
+
+/** A month as calendar cells: its days so far, then the ones to come; weeks start on Monday. */
+export function monthCells(
+  { month, days }: GoalMonth,
+  today: LocalDay,
+  t: T<'goals'>,
+  locale?: string
+): { leading: number; days: MonthGridDay[] } {
+  const [y, m] = month.split('-').map(Number);
+  const leading = (new Date(y, m - 1, 1, 12).getDay() + 6) % 7;
+  const length = new Date(y, m, 0, 12).getDate();
+  const cells = Array.from({ length }, (_, i): MonthGridDay => {
+    const key = `${month}-${String(i + 1).padStart(2, '0')}`;
+    const base = { key, label: String(i + 1), testID: `goal-cell-${key}` };
+    const d = days[i];
+    if (!d) {
+      return { ...base, progress: 0, met: false, future: true, accessibilityLabel: '' };
+    }
+    const name = key === today ? t('today') : formatDayMonthLong(localDayMs(key), locale);
+    return {
+      ...base,
+      progress: shareOf(d),
+      met: d.met,
+      noTarget: d.goalMinutes == null,
+      current: key === today,
+      accessibilityLabel: dayLabel(d, name, t),
+    };
+  });
+  return { leading, days: cells };
+}
+
+/** Moving time for a summary figure: "45 min" under an hour, else "7:20 h". Rounded down, as the card. */
+export function movingFigure(movingS: number): { value: string; unit: string } {
+  const minutes = minutesOf(movingS);
+  return minutes < 60
+    ? { value: String(minutes), unit: 'min' }
+    : { value: `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`, unit: 'h' };
 }

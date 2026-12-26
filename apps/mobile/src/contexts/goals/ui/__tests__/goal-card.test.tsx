@@ -58,7 +58,7 @@ function view(minutes: number[], goals: (number | null)[], over: Partial<DailyGo
   return { goalMinutes: goals[6], offerHidden: true, today: week[6], week, metBeforeWeek: 0, ...over };
 }
 
-const handlers = () => ({ onSet: jest.fn(), onHide: jest.fn(), onChange: jest.fn() });
+const handlers = () => ({ onSet: jest.fn(), onHide: jest.fn(), onChange: jest.fn(), onOpenHistory: jest.fn() });
 
 function render(element: ReactElement): ReactTestRenderer {
   let tree!: ReactTestRenderer;
@@ -130,6 +130,12 @@ describe('GoalCard: progress', () => {
     act(() => byId(tree, 'goal-edit').props.onPress());
     expect(h.onChange).toHaveBeenCalledTimes(1);
     expect(byId(tree, 'goal-edit').props.accessibilityLabel).toBe('Change the daily goal');
+
+    // The card and its button open the calendar; the card hides nothing from a screen reader.
+    act(() => byId(tree, 'goal-card-open').props.onPress());
+    act(() => byId(tree, 'goal-history-open').props.onPress());
+    expect(h.onOpenHistory).toHaveBeenCalledTimes(2);
+    expect(byId(tree, 'goal-card-open').props.accessible).toBe(false);
   });
 
   it('says when the goal is met, and invites a short walk on an empty day (never "missed")', () => {

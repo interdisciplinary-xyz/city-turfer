@@ -29,5 +29,16 @@
   "decrease": "Zmniejsz cel o 5 minut",
   "increase": "Zwiększ cel o 5 minut",
   "save": "Zapisz",
-  "off": "Wyłącz cel dnia"
+  "off": "Wyłącz cel dnia",
+  "calendar": "Zobacz kalendarz",
+  "calendarLabel": "Zobacz kalendarz celu dnia",
+  "month": {
+    "fresh": "Każdy dzień to nowy początek",
+    "met": "{met, plural, one {Cel osiągnięty: # z {total, plural, one {{total} dnia} few {{total} dni} many {{total} dni} other {{total} dnia}}} few {Cel osiągnięty: # z {total, plural, one {{total} dnia} few {{total} dni} many {{total} dni} other {{total} dnia}}} many {Cel osiągnięty: # z {total, plural, one {{total} dnia} few {{total} dni} many {{total} dni} other {{total} dnia}}} other {Cel osiągnięty: # z {total, plural, one {{total} dnia} few {{total} dni} many {{total} dni} other {{total} dnia}}}}",
+    "noGoal": "Cel nieustawiony w tym miesiącu",
+    "time": "Czas w ruchu",
+    "average": "Średnio dziennie",
+    "streak": "Najdłuższa seria",
+    "days": "{count, plural, one {dzień} few {dni} many {dni} other {dnia}}"
+  }
 }
