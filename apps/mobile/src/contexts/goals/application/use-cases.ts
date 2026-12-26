@@ -1,8 +1,9 @@
 import type { Clock } from '@/shared-kernel';
 
-import type { DailyGoalView } from '../contract';
+import type { DailyGoalView, GoalHistory } from '../contract';
 import { type GoalActivityStart, streakReachesPastWeek } from '../domain/daily-goal';
 import { GOAL_WEEK_DAYS } from '../domain/daily-goal.constants';
+import { firstDayOf, goalMonths, goalMonthsShown } from '../domain/goal-months';
 import type { GoalRepository } from '../domain/goal-repository';
 import type { LocalCalendar } from '../domain/local-calendar';
 
@@ -57,6 +58,28 @@ export class GetDailyGoal {
       end = start;
     }
     return view;
+  }
+}
+
+/**
+ * The newest `limit` months of the Daily goal, back to the month it was first set, from stored
+ * Activities (no live recording). One read covers all of them.
+ */
+export class GetGoalHistory {
+  constructor(private readonly d: GoalsDeps) {}
+  async execute(limit: number): Promise<GoalHistory> {
+    const { calendar } = this.d;
+    const today = calendar.dayOf(this.d.clock.now());
+    const goal = await this.d.goals.get();
+    const { months, hasOlder } = goalMonthsShown(goal.firstDay, today, limit, calendar);
+    if (months.length === 0) {
+      return { months: [], hasOlder };
+    }
+    const starts = await this.d.activities.startsBetween(
+      calendar.startOf(firstDayOf(months[months.length - 1])),
+      calendar.startOf(calendar.addDays(today, 1))
+    );
+    return { months: goalMonths(months, starts, goal.history, calendar, today), hasOlder };
   }
 }
 

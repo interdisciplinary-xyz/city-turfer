@@ -52,7 +52,8 @@ export function goalOn(day: LocalDay, history: readonly GoalChange[]): number | 
   return inForce && inForce.minutes > 0 ? inForce.minutes : null;
 }
 
-const goalDay = (day: LocalDay, startsAt: number, goalMinutes: number | null, movingS: number): GoalDay => ({
+/** A day judged by its goal. */
+export const goalDay = (day: LocalDay, startsAt: number, goalMinutes: number | null, movingS: number): GoalDay => ({
   day,
   startsAt,
   goalMinutes,
@@ -78,7 +79,7 @@ export function goalDays(
 }
 
 /** Moving seconds per local day the Activities started on. */
-function movingByDay(starts: readonly GoalActivityStart[], calendar: LocalCalendar): Map<LocalDay, number> {
+export function movingByDay(starts: readonly GoalActivityStart[], calendar: LocalCalendar): Map<LocalDay, number> {
   const moving = new Map<LocalDay, number>();
   for (const s of starts) {
     const day = calendar.dayOf(s.startedAt);
@@ -170,6 +171,11 @@ export class DailyGoal {
   /** The first day a goal was ever in force (null: never set): how far back a streak can reach. */
   get firstDay(): LocalDay | null {
     return this.state.history[0]?.effectiveFrom ?? null;
+  }
+
+  /** Every change of the goal, oldest first. */
+  get history(): readonly GoalChange[] {
+    return this.state.history;
   }
 
   /** The offer stays hidden once hidden, and once a goal was ever set (also when turned off later). */
