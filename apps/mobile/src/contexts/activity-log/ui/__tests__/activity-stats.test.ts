@@ -1,7 +1,7 @@
 import { weekStartOf } from '@/shared-kernel';
 
 import type { ActivityListItem } from '../../contract';
-import { activityStats } from '../activity-stats';
+import { activityStats, daysSince } from '../activity-stats';
 
 const at = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h).getTime();
 const item = (id: string, type: ActivityListItem['type'], startedAt: number, distanceM: number): ActivityListItem => ({
@@ -62,16 +62,14 @@ describe('activityStats', () => {
   });
 
   it('counts calendar days since the first activity, 0 on its day, across a clock change', () => {
-    const s = activityStats(
-      [item('b', 'run', at(2026, 10, 1), 1000), item('a', 'walk', at(2026, 9, 1, 23), 1000)],
-      at(2026, 11, 2, 0) // Nov 2 00:00: Sep 1 23:00 is 62 calendar days back, past the October change
-    );
-    expect(s.daysSinceFirst).toBe(62);
-    expect(activityStats([item('a', 'walk', at(2026, 10, 16, 6), 1000)], at(2026, 10, 16, 23)).daysSinceFirst).toBe(0);
-    expect(activityStats([item('a', 'walk', at(2026, 10, 15, 23), 1000)], at(2026, 10, 16, 0)).daysSinceFirst).toBe(1);
+    // Sep 1 23:00 to Nov 2 00:00: 62 calendar days, past the October change.
+    expect(daysSince(at(2026, 9, 1, 23), at(2026, 11, 2, 0))).toBe(62);
+    expect(daysSince(at(2026, 10, 16, 6), at(2026, 10, 16, 23))).toBe(0);
+    expect(daysSince(at(2026, 10, 15, 23), at(2026, 10, 16, 0))).toBe(1);
+    expect(daysSince(at(2026, 10, 17), at(2026, 10, 16))).toBe(0); // a clock-skewed future start
   });
 
   it('has no first day without activities', () => {
-    expect(activityStats([], now).daysSinceFirst).toBeNull();
+    expect(daysSince(null, now)).toBeNull();
   });
 });

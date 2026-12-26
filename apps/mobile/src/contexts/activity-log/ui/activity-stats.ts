@@ -18,8 +18,6 @@ export interface ActivityStats {
   allTime: Totals;
   /** Distinct local calendar days with at least one activity (counted on the day it started). */
   activeDays: number;
-  /** Calendar days from the local day of the first activity to today (0 on that day); null without one. */
-  daysSinceFirst: number | null;
 }
 
 const empty = (): Totals => ({ count: 0, distanceM: 0, movingS: 0 });
@@ -28,6 +26,11 @@ const add = (t: Totals, a: ActivityListItem) => {
   t.distanceM += a.distanceM;
   t.movingS += a.movingS;
 };
+
+/** Calendar days from the local day of the first Activity to today (0 on that day); null without one. */
+export function daysSince(firstStartedAt: number | null, now: number): number | null {
+  return firstStartedAt == null ? null : Math.max(0, localDaysBetween(firstStartedAt, now));
+}
 
 /** Whole local calendar days from `from` to `to` (DST-proof: compares dates, never 24 h steps). */
 function localDaysBetween(from: number, to: number): number {
@@ -51,9 +54,7 @@ export function activityStats(items: readonly ActivityListItem[], now: number, w
   const byType = Object.fromEntries(ACTIVITY_TYPES.map((t) => [t, empty()])) as Record<ActivityType, Totals>;
   const allTime = empty();
   const days = new Set<string>();
-  let first = Infinity;
   for (const a of items) {
-    first = Math.min(first, a.startedAt);
     add(allTime, a);
     const d = new Date(a.startedAt);
     days.add(`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`);
@@ -64,6 +65,5 @@ export function activityStats(items: readonly ActivityListItem[], now: number, w
       add(bar, a);
     }
   }
-  const daysSinceFirst = Number.isFinite(first) ? Math.max(0, localDaysBetween(first, now)) : null;
-  return { thisWeek: weeks[weeks.length - 1], weeks, byType, allTime, activeDays: days.size, daysSinceFirst };
+  return { thisWeek: weeks[weeks.length - 1], weeks, byType, allTime, activeDays: days.size };
 }

@@ -63,6 +63,10 @@ export class InMemoryActivityRepository implements ActivityRepository {
       };
     });
   }
+  async firstStartedAt(): Promise<number | null> {
+    const starts = [...this.rows.values()].map((r) => r.state.startedAt);
+    return starts.length ? Math.min(...starts) : null;
+  }
   async startsBetween(from: number, to: number) {
     return [...this.rows.values()]
       .filter((r) => r.state.startedAt >= from && r.state.startedAt < to)

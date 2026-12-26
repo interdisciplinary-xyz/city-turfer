@@ -8,8 +8,8 @@ import { evaluateAchievements, type OnboardingStepId, summarizeAchievements } fr
 import { AchievementsCard } from '@/contexts/achievements/ui/achievements-card';
 import { OnboardingCard } from '@/contexts/achievements/ui/onboarding-card';
 import { useOnboarding } from '@/contexts/achievements/ui/use-onboarding';
-import { activityStats } from '@/contexts/activity-log/ui/activity-stats';
-import { useActivities } from '@/contexts/activity-log/ui/hooks';
+import { activityStats, daysSince } from '@/contexts/activity-log/ui/activity-stats';
+import { useActivities, useFirstActivityStart } from '@/contexts/activity-log/ui/hooks';
 import { RecentActivities } from '@/contexts/activity-log/ui/recent-activities';
 import { RestoreCard } from '@/contexts/cloud-backup/ui/restore-card';
 import { GoalCard } from '@/contexts/goals/ui/goal-card';
@@ -54,6 +54,9 @@ export default function DashboardScreen() {
   const today = new Date().toDateString();
   const stats = useMemo(() => activityStats(activities ?? [], Date.now()), [activities, today]); // eslint-disable-line react-hooks/exhaustive-deps
   const week = stats.thisWeek;
+  // Read over every Activity: the list above stops at 500, and the oldest is what counts here.
+  const firstStart = useFirstActivityStart();
+  const daysSinceFirst = useMemo(() => daysSince(firstStart ?? null, Date.now()), [firstStart, today]); // eslint-disable-line react-hooks/exhaustive-deps
   const achievements = useMemo(
     () =>
       summarizeAchievements(
@@ -147,7 +150,7 @@ export default function DashboardScreen() {
             <Stat
               testID='dashboard-days-since-first'
               label={ts('daysSinceFirst')}
-              value={String(stats.daysSinceFirst ?? 0)}
+              value={String(daysSinceFirst ?? 0)}
             />
           </View>
         </Card>
