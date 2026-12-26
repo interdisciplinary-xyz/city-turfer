@@ -4,7 +4,7 @@ tags: [history]
 ---
 - runFlow: subflows/launch.yaml
 - tapOn: { id: 'tab-dashboard' }
-- assertVisible: { id: 'recent-item-0' }
+- scrollUntilVisible: { element: { id: 'recent-item-0' } }
 - tapOn: { id: 'dashboard-see-all-activities' }
 - assertVisible: 'History'
 - assertVisible: { id: 'history-item-0' }
