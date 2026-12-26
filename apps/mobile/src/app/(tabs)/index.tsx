@@ -144,6 +144,11 @@ export default function DashboardScreen() {
               unit={totalDistance.unit}
             />
             <Stat testID='dashboard-active-days' label={ts('activeDays')} value={String(stats.activeDays)} />
+            <Stat
+              testID='dashboard-days-since-first'
+              label={ts('daysSinceFirst')}
+              value={String(stats.daysSinceFirst ?? 0)}
+            />
           </View>
         </Card>
       )}

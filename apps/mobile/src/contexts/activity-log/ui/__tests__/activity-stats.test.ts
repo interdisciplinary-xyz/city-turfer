@@ -60,4 +60,18 @@ describe('activityStats', () => {
   it('has no active days without activities', () => {
     expect(activityStats([], now).activeDays).toBe(0);
   });
+
+  it('counts calendar days since the first activity, 0 on its day, across a clock change', () => {
+    const s = activityStats(
+      [item('b', 'run', at(2026, 10, 1), 1000), item('a', 'walk', at(2026, 9, 1, 23), 1000)],
+      at(2026, 11, 2, 0) // Nov 2 00:00: Sep 1 23:00 is 62 calendar days back, past the October change
+    );
+    expect(s.daysSinceFirst).toBe(62);
+    expect(activityStats([item('a', 'walk', at(2026, 10, 16, 6), 1000)], at(2026, 10, 16, 23)).daysSinceFirst).toBe(0);
+    expect(activityStats([item('a', 'walk', at(2026, 10, 15, 23), 1000)], at(2026, 10, 16, 0)).daysSinceFirst).toBe(1);
+  });
+
+  it('has no first day without activities', () => {
+    expect(activityStats([], now).daysSinceFirst).toBeNull();
+  });
 });
