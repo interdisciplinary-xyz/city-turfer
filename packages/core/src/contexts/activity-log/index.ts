@@ -14,6 +14,7 @@ import {
   ImportActivity,
   ListActivities,
   OverlappingActivitiesQuery,
+  RecomputeElevationGain,
   RecordActivityFromSession,
   RenameActivity,
   RestoreActivity,
@@ -41,6 +42,7 @@ export function createActivityLogApi(deps: ActivityLogDeps) {
     estimateGapRoutes: new EstimateGapRoutes(deps),
     capEstimatedMovingTime: new CapEstimatedMovingTime(deps),
     assignMissingTimeZones: new AssignMissingTimeZones(deps),
+    recomputeElevationGain: new RecomputeElevationGain(deps),
     gapEstimationEnabled: new GetGapEstimationSetting(deps),
     setGapEstimationEnabled: new SetGapEstimationSetting(deps),
   };

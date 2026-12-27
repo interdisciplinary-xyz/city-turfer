@@ -85,6 +85,12 @@ export class InMemoryActivityRepository implements ActivityRepository {
     this.rows.set(activity.id, { state: activity.toState(), track: [...track], routes: [], checkedAt: null });
     this.events.push(...activity.pullEvents());
   }
+  async saveElevationGain(id: string, elevGainM: number | null) {
+    const r = this.rows.get(id);
+    if (r) {
+      this.rows.set(id, { ...r, state: { ...r.state, summary: { ...r.state.summary, elevGainM } } });
+    }
+  }
   async allIds() {
     return [...this.rows.values()].sort((a, b) => a.state.startedAt - b.state.startedAt).map((r) => r.state.id);
   }

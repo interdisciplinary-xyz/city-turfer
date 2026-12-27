@@ -268,6 +268,33 @@ export class SplitTrackGaps {
 }
 
 /**
+ * Data repair: Activities saved before elevation gain was smoothed over time read GPS altitude
+ * noise as climbing (a flat ride showed +1225 m). Recompute it from each stored track. Idempotent:
+ * a second run finds nothing to change.
+ */
+export class RecomputeElevationGain {
+  constructor(private readonly d: ActivityLogDeps) {}
+  async execute(): Promise<{ checked: number; changed: number }> {
+    const ids = await this.d.activities.allIds();
+    let changed = 0;
+    for (const id of ids) {
+      const activity = await this.d.activities.get(id);
+      if (!activity) {
+        continue;
+      }
+      const points = await this.d.activities.trackOf(id);
+      if (points.length === 0 || !activity.recomputeElevationGain(trackFromPoints(points))) {
+        continue;
+      }
+      // Only the gain column: a rename while this runs must neither be lost nor undo the repair.
+      await this.d.activities.saveElevationGain(id, activity.toState().summary.elevGainM);
+      changed++;
+    }
+    return { checked: ids.length, changed };
+  }
+}
+
+/**
  * Estimates the path across each GPS gap along streets: counted in distance
  * (marked as estimated), drawn dashed, never claimed as turf. Manual pauses and
  * gaps near the activity's start or end are never sent. Runs only with the

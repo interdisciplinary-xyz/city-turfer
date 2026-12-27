@@ -208,3 +208,32 @@ describe('SqliteActivityRepository: first start', () => {
     expect(await repo.firstStartedAt()).toBe(T0); // …the query does not
   });
 });
+
+describe('SqliteActivityRepository: elevation gain repair vs a rename in flight', () => {
+  it('saveElevationGain writes only the gain; a save from a stale aggregate never writes it back', async () => {
+    const { repo } = await setup();
+    await repo.save(record(null), points);
+    await repo.saveElevationGain('a', 1225); // as saved by the old algorithm
+    const staleForRename = (await repo.get('a'))!; // a rename loads it before the repair lands
+
+    await repo.saveElevationGain('a', 12);
+    staleForRename.rename('Vistula ride', T0 + 1000);
+    await repo.save(staleForRename);
+
+    const after = (await repo.get('a'))!.toState();
+    expect(after.summary.elevGainM).toBe(12);
+    expect(after.name).toBe('Vistula ride');
+  });
+
+  it('a repair after a rename keeps the new name', async () => {
+    const { repo } = await setup();
+    await repo.save(record(null), points);
+    const a = (await repo.get('a'))!;
+    a.rename('Morning loop', T0 + 1000);
+    await repo.save(a);
+    await repo.saveElevationGain('a', null);
+    const after = (await repo.get('a'))!.toState();
+    expect(after.name).toBe('Morning loop');
+    expect(after.summary.elevGainM).toBeNull();
+  });
+});

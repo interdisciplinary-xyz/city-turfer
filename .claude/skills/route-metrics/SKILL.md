@@ -58,18 +58,32 @@ Planned, not built:
 Raw GPS altitude error is ±10–20 m and drifts slowly. Summing raw deltas overstates gain by 2–5×.
 You can see it in the fixtures:
 `node apps/mobile/tools/gen-route.mjs --type run --km 5 --format json` reports a true gain of ~63 m,
-while `route-stats.mjs` on the same GPX reads ~200 m.
+while a plain 5-point average of the same GPX read ~200 m (`route-stats.mjs` now reads ~50 m).
 
-Built (`elevationGain`): per segment, a 5-point moving average, then hysteresis. A climb counts only
-once altitude has moved ≥ `ELEV_HYSTERESIS_M` (3 m walk/run, 5 m cycle) from the last reference
-point. Segments with fewer than 5 altitudes are skipped; no altitude at all → `null`.
+Built (`elevationGain`): per segment, a 5-fix median (drops single-fix spikes), a moving average
+over a centred **time** window (`ELEV_SMOOTHING_WINDOW_S`: 180 s walk, 120 s run and cycle), then
+swings: a valley-to-peak rise counts in full once it reaches `ELEV_HYSTERESIS_M` (15 m walk, 18 m
+run and cycle), and a fall of that much from the peak ends it. Whole swings count, so rolling hills
+keep their height (a reference-step hysteresis lost up to two thresholds per hill); swings under the
+threshold count nothing. Segments with fewer than 5 altitudes are skipped; no altitude → `null`. At
+intake, an altitude whose vertical accuracy is worse than `MAX_VERTICAL_ACCURACY_M` (20 m) is
+dropped (`toFixOn`, `toHealthRoutePoint`). The oracle (`route-stats.mjs` step 4) is an independent
+copy; `elevation-gain.test.ts` (core, seeded noisy routes against noise-free truth) and
+`oracle-parity.test.ts` (fixtures against the generator's truth) pin it.
+
+Tuning (sweep of window 30–240 s × threshold 3–25 m, reference-step vs swing counting, noise AR(1) σ
+7 m / 25 s + 5 m white + spikes, which makes the old 5-point average read a flat 75-minute ride as
+~1250 m, like the founder's +1225 m): GPS-only altitude **cannot** both keep a flat ride under 30 m
+and read every single ride's rolling hills within ±20 %. The chosen values keep flat ≤ 30 m and put
+the mean of rolling and short hills at 0.75–1.06 of truth; one long climb reads 1.1–1.3 (the counted
+valley and peak carry the noise's extremes); swings under the threshold (bridges, ±10 m rollers) are
+lost. Cleaner altitude (σ ≈ 2 m) reads 0.8–1.05. The real fix is the barometer below.
 
 Planned, in order of preference:
 
 1. **Barometer** (`expo-sensors` `Barometer`; iOS also reports `relativeAltitude`): relative changes
    for gain/loss, GPS only as an absolute offset; store pressure per point (needs a migration).
-2. Ignore points with `altitudeAccuracy > 15` (`Fix` doesn't carry that field yet).
-3. Correct with a DEM service.
+2. Correct with a DEM service.
 
 Label elevation as approximate in the UI unless it came from the barometer.
 

@@ -1,10 +1,11 @@
-import { ELEV_HYSTERESIS_M, MOVING_SPEED_MPS } from '../../../constants/tracking';
+import { ELEV_HYSTERESIS_M, ELEV_SMOOTHING_WINDOW_S, MOVING_SPEED_MPS } from '../../../constants/tracking';
 import {
   type ActivityType,
   analyzeTrack,
   type BoundingBox,
   boundingBoxOf,
   DomainError,
+  elevationGain,
   pointsOf,
   simplify,
   type Split,
@@ -235,6 +236,20 @@ export class Activity {
     return true;
   }
 
+  /**
+   * Data repair after the elevation algorithm changed: the gain again from the stored track, nothing
+   * else touched. True when the number changed. No event: no other context reads the gain.
+   */
+  recomputeElevationGain(track: Track): boolean {
+    const type = this.state.type;
+    const elevGainM = elevationGain(track, ELEV_HYSTERESIS_M[type], ELEV_SMOOTHING_WINDOW_S[type]);
+    if (elevGainM === this.state.summary.elevGainM) {
+      return false;
+    }
+    this.state = { ...this.state, summary: { ...this.state.summary, elevGainM } };
+    return true;
+  }
+
   /** Replace the track (same fixes, corrected segmentation): totals, bbox and preview are recomputed. */
   correctTrack(track: Track, now: number) {
     if (pointsOf(track).length < 2) {
@@ -297,7 +312,7 @@ const round5 = (n: number) => Math.round(n * 1e5) / 1e5;
 
 function derive(type: ActivityType, track: Track, startedAt: number, endedAt: number) {
   const points = pointsOf(track);
-  const stats = analyzeTrack(track, MOVING_SPEED_MPS[type], ELEV_HYSTERESIS_M[type]);
+  const stats = analyzeTrack(track, MOVING_SPEED_MPS[type], ELEV_HYSTERESIS_M[type], ELEV_SMOOTHING_WINDOW_S[type]);
   return {
     summary: { ...stats, elapsedS: Math.round((endedAt - startedAt) / 1000) },
     bbox: boundingBoxOf(points),

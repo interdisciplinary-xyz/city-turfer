@@ -31,6 +31,11 @@ export interface ActivityRepository {
   trackOf(id: string): Promise<TrackPoint[]>;
   /** Atomic: updated totals + replaced track + pulled events → outbox. */
   saveCorrection(activity: Activity, track: readonly TrackPoint[]): Promise<void>;
+  /**
+   * Only the elevation gain column (data repair). Never `save`: a rename in flight would be lost, or
+   * would write the old gain back.
+   */
+  saveElevationGain(id: string, elevGainM: number | null): Promise<void>;
   allIds(): Promise<string[]>;
   /** Activities saved before their time zone was kept (data repair). */
   idsWithoutTimeZone(): Promise<string[]>;
