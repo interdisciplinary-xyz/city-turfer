@@ -243,6 +243,10 @@ export class SqliteActivityRepository implements ActivityRepository {
     );
   }
 
+  async saveElevationGain(id: string, elevGainM: number | null) {
+    await this.db.run('UPDATE log_activities SET elev_gain_m = ? WHERE id = ?', [elevGainM, id]);
+  }
+
   async saveGapRoutes(id: string, routes: readonly GapRoute[], now: number) {
     await this.db.transaction(async (tx) => {
       const totals = await insertGapRoutes(tx, id, routes, now);
@@ -275,6 +279,11 @@ export class SqliteActivityRepository implements ActivityRepository {
       'SELECT gaps_checked_at AS at FROM log_activities WHERE id = ?',
       [id]
     );
+    return r?.at ?? null;
+  }
+
+  async firstStartedAt(): Promise<number | null> {
+    const r = await this.db.first<{ at: number | null }>('SELECT MIN(started_at) AS at FROM log_activities');
     return r?.at ?? null;
   }
 

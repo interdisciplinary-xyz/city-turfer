@@ -55,6 +55,21 @@ describe('toFix (expo-location ACL)', () => {
     expect(toFixOn(loc({ speed: 0, altitude: 0 }), 'ios')).toMatchObject({ speed: 0, alt: 0 });
   });
 
+  it.each(['ios', 'android'] as const)('%s: altitude worse than 20 m vertical accuracy is dropped', (os) => {
+    expect(toFixOn(loc({ altitudeAccuracy: 20 }), os)).toMatchObject({ alt: 110 });
+    expect(toFixOn(loc({ altitudeAccuracy: 20.5 }), os)).toMatchObject({ alt: null, lat: 52.2, speed: 2.5 });
+  });
+
+  it('ios: missing or negative vertical accuracy means invalid altitude', () => {
+    expect(toFixOn(loc({ altitudeAccuracy: -1 }), 'ios')).toMatchObject({ alt: null });
+    expect(toFixOn(loc({ altitudeAccuracy: null }), 'ios')).toMatchObject({ alt: null });
+  });
+
+  it('android: 0 or missing vertical accuracy is "unknown", and the altitude is kept', () => {
+    expect(toFixOn(loc({ altitudeAccuracy: 0 }), 'android')).toMatchObject({ alt: 110 });
+    expect(toFixOn(loc({ altitudeAccuracy: null }), 'android')).toMatchObject({ alt: 110 });
+  });
+
   it('stays unary so locations.map(toFix) is safe, and uses the running platform', () => {
     expect(toFix.length).toBe(1);
     const [f] = [loc({ speed: 0 })].map(toFix); // Platform.OS mocked as android

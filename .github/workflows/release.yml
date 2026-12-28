@@ -1,10 +1,10 @@
 name: Release
 
-# Tags main and writes CHANGELOG.md after CI is green on main. Never run by hand.
+# Tags main and writes CHANGELOG.md when a release lands on main. Never run by hand. The merge into
+# main is gated by the QA record (pnpm qa:check), not by CI, which no longer runs on its own: this is
+# the one workflow left on a trigger, about a minute per release.
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
+  push:
     branches: [main]
 
 permissions:
@@ -12,12 +12,12 @@ permissions:
 
 jobs:
   release:
-    if: github.event.workflow_run.conclusion == 'success' && !contains(github.event.workflow_run.head_commit.message, 'chore(release):')
+    if: ${{ !contains(github.event.head_commit.message, 'chore(release):') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
       - uses: pnpm/action-setup@v4 # version from package.json "packageManager"
       - uses: actions/setup-node@v4

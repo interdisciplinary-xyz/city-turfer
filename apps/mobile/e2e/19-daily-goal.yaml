@@ -34,6 +34,12 @@ onFlowComplete:
 - scrollUntilVisible: { element: { id: 'goal-week-summary' }, timeout: 15000 }
 - assertVisible: { id: 'goal-week-summary' }
 - takeScreenshot: 19-goal-card
+# The card itself opens the calendar of months (tap the figures, not a button); back returns to it.
+- scrollUntilVisible: { element: { id: 'goal-today' }, timeout: 15000, direction: UP }
+- tapOn: { id: 'goal-today' }
+- extendedWaitUntil: { visible: { id: 'goal-month-met-.*' }, timeout: 10000 }
+- takeScreenshot: 19-goal-history
+- runFlow: subflows/back.yaml
 # Change it from the card: one step down.
 - scrollUntilVisible: { element: { id: 'goal-edit' }, timeout: 15000 }
 - tapOn: { id: 'goal-edit' }

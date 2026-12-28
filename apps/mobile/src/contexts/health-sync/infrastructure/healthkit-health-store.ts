@@ -5,6 +5,7 @@
 import type { WorkoutProxyTyped as WorkoutProxy } from '@kingstinct/react-native-healthkit';
 import { Platform } from 'react-native';
 
+import { MAX_VERTICAL_ACCURACY_M } from '@/constants/tracking';
 import { DomainError } from '@/shared-kernel';
 
 import type { HealthStore } from '../application/ports';
@@ -25,6 +26,33 @@ const WORKOUT = 'HKWorkoutTypeIdentifier';
 const ROUTE = 'HKWorkoutRouteTypeIdentifier';
 const DISTANCE_ON_FOOT = 'HKQuantityTypeIdentifierDistanceWalkingRunning';
 const DISTANCE_CYCLING = 'HKQuantityTypeIdentifierDistanceCycling';
+
+/** The fields of a HealthKit route location (a CLLocation) the import reads. */
+export interface HealthKitRouteLocation {
+  readonly latitude: number;
+  readonly longitude: number;
+  readonly date: Date | string | number;
+  readonly altitude: number;
+  readonly verticalAccuracy: number;
+  readonly horizontalAccuracy: number;
+  readonly speed: number;
+}
+
+/**
+ * A route location as a HealthRoutePoint. Negative accuracies and speed mean "invalid" (CLLocation).
+ * Altitude is dropped, like at Recording's intake, when its vertical accuracy is worse than
+ * MAX_VERTICAL_ACCURACY_M: such readings wander tens of metres and read as climbing.
+ */
+export function toHealthRoutePoint(l: HealthKitRouteLocation): HealthRoutePoint {
+  return {
+    lat: l.latitude,
+    lon: l.longitude,
+    t: new Date(l.date).getTime(),
+    alt: l.verticalAccuracy >= 0 && l.verticalAccuracy <= MAX_VERTICAL_ACCURACY_M ? l.altitude : null,
+    accuracy: l.horizontalAccuracy >= 0 ? l.horizontalAccuracy : null,
+    speed: l.speed >= 0 ? l.speed : null,
+  };
+}
 
 /** Loads the native module only on iOS, and survives a binary that doesn't have it. */
 function loadHealthKit(): HealthKit | null {
@@ -109,16 +137,7 @@ export class HealthKitHealthStore implements HealthStore {
       return [];
     }
     const routes = await w.getWorkoutRoutes();
-    return routes.flatMap((r) =>
-      r.locations.map((l) => ({
-        lat: l.latitude,
-        lon: l.longitude,
-        t: new Date(l.date).getTime(),
-        alt: l.verticalAccuracy >= 0 ? l.altitude : null,
-        accuracy: l.horizontalAccuracy >= 0 ? l.horizontalAccuracy : null,
-        speed: l.speed >= 0 ? l.speed : null,
-      }))
-    );
+    return routes.flatMap((r) => r.locations.map(toHealthRoutePoint));
   }
 
   async findSavedWorkout(activityId: string): Promise<string | null> {

@@ -10,6 +10,8 @@ import {
   Card,
   DayStrip,
   type DayStripDay,
+  MonthGrid,
+  type MonthGridDay,
   ProgressBar,
   Stat,
   ThemeProvider,
@@ -292,5 +294,51 @@ describe('DayStrip', () => {
     const style = flat(column(tree, 'day-0').props.style);
     expect(style).toMatchObject({ borderColor: DARK.borderControl, borderStyle: 'dashed' });
     expect(Object.values(RAMP)).not.toContain(style.borderColor);
+  });
+});
+
+describe('MonthGrid', () => {
+  const day = (n: number, over: Partial<MonthGridDay> = {}): MonthGridDay => ({
+    key: `d${n}`,
+    label: String(n),
+    progress: 0,
+    met: false,
+    accessibilityLabel: `Day ${n}`,
+    testID: `cell-${n}`,
+    ...over,
+  });
+  const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  it('puts the 1st under its weekday in full rows of seven', () => {
+    const days = Array.from({ length: 30 }, (_, i) => day(i + 1));
+    const tree = render(<MonthGrid testID='grid' weekdays={weekdays} leading={6} days={days} />);
+    const rows = host(tree, 'grid').children as ReactTestInstance[];
+    expect(rows).toHaveLength(7); // the names and six weeks
+    const cells = (row: ReactTestInstance) => row.find((n) => typeof n.type === 'string').children;
+    expect(rows.slice(1).map((r) => cells(r).length)).toEqual([7, 7, 7, 7, 7, 7]);
+    const firstWeek = cells(rows[1]) as ReactTestInstance[];
+    expect(firstWeek.findIndex((c) => c.findAllByType(Text).length > 0)).toBe(6);
+  });
+
+  it('marks a met day, dashes a day without a target and keeps days to come from a screen reader', () => {
+    const tree = render(
+      <ThemeProvider scheme='dark'>
+        <MonthGrid
+          weekdays={weekdays}
+          leading={0}
+          days={[day(1, { met: true }), day(2, { noTarget: true }), day(3, { future: true })]}
+        />
+      </ThemeProvider>
+    );
+    const box = (id: string) => flat(host(tree, id).findAll((n) => (n.type as unknown) === 'View')[1].props.style);
+    expect(
+      host(tree, 'cell-1')
+        .findAllByType(Text)
+        .map((t) => t.props.children)
+    ).toEqual(['✓', '1']);
+    expect(box('cell-2')).toMatchObject({ borderColor: DARK.borderControl, borderStyle: 'dashed' });
+    expect(host(tree, 'cell-2').props.accessibilityLabel).toBe('Day 2');
+    expect(host(tree, 'cell-3').props.accessibilityElementsHidden).toBe(true);
+    expect(host(tree, 'cell-3').props.accessibilityLabel).toBeUndefined();
   });
 });

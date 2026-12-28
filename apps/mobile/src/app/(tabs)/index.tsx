@@ -8,8 +8,8 @@ import { evaluateAchievements, type OnboardingStepId, summarizeAchievements } fr
 import { AchievementsCard } from '@/contexts/achievements/ui/achievements-card';
 import { OnboardingCard } from '@/contexts/achievements/ui/onboarding-card';
 import { useOnboarding } from '@/contexts/achievements/ui/use-onboarding';
-import { activityStats } from '@/contexts/activity-log/ui/activity-stats';
-import { useActivities } from '@/contexts/activity-log/ui/hooks';
+import { activityStats, daysSince } from '@/contexts/activity-log/ui/activity-stats';
+import { useActivities, useFirstActivityStart } from '@/contexts/activity-log/ui/hooks';
 import { RecentActivities } from '@/contexts/activity-log/ui/recent-activities';
 import { RestoreCard } from '@/contexts/cloud-backup/ui/restore-card';
 import { GoalCard } from '@/contexts/goals/ui/goal-card';
@@ -52,7 +52,11 @@ export default function DashboardScreen() {
   const localProfile = useBackupLinkTarget() != null;
   // Recompute "this week" when the day changes, not only when data does (the tab stays mounted).
   const today = new Date().toDateString();
-  const week = useMemo(() => activityStats(activities ?? [], Date.now()).thisWeek, [activities, today]); // eslint-disable-line react-hooks/exhaustive-deps
+  const stats = useMemo(() => activityStats(activities ?? [], Date.now()), [activities, today]); // eslint-disable-line react-hooks/exhaustive-deps
+  const week = stats.thisWeek;
+  // Read over every Activity: the list above stops at 500, and the oldest is what counts here.
+  const firstStart = useFirstActivityStart();
+  const daysSinceFirst = useMemo(() => daysSince(firstStart ?? null, Date.now()), [firstStart, today]); // eslint-disable-line react-hooks/exhaustive-deps
   const achievements = useMemo(
     () =>
       summarizeAchievements(
@@ -78,6 +82,7 @@ export default function DashboardScreen() {
   );
   const onboarding = useOnboarding(auth.status === 'signed-in' ? auth.user.id : null, onboardingFacts);
   const distance = formatDistance(week.distanceM);
+  const totalDistance = formatDistance(stats.allTime.distanceM);
   const empty = activities !== null && activities.length === 0;
 
   return (
@@ -120,6 +125,7 @@ export default function DashboardScreen() {
           onSet={() => router.push('/goal')}
           onHide={() => void goalActions.hideOffer().catch(() => undefined)}
           onChange={() => router.push('/goal')}
+          onOpenHistory={() => router.push('/goal-history')}
         />
       )}
       <Card style={{ gap: 12 }}>
@@ -130,6 +136,25 @@ export default function DashboardScreen() {
           <Stat label={ts('activities')} value={String(week.count)} />
         </View>
       </Card>
+      {!empty && (
+        <Card style={{ gap: 12 }}>
+          <Text style={[s.h2, { color: p.text }]}>{ts('allTime')}</Text>
+          <View style={{ flexDirection: 'row' }}>
+            <Stat
+              testID='dashboard-total-distance'
+              label={ts('totalDistance')}
+              value={totalDistance.value}
+              unit={totalDistance.unit}
+            />
+            <Stat testID='dashboard-active-days' label={ts('activeDays')} value={String(stats.activeDays)} />
+            <Stat
+              testID='dashboard-days-since-first'
+              label={ts('daysSinceFirst')}
+              value={String(daysSinceFirst ?? 0)}
+            />
+          </View>
+        </Card>
+      )}
       <CurrentCityCard onOpenDistricts={() => router.push('/districts')} onPickCity={() => router.push('/city')} />
       {!empty && (
         <RecentActivities

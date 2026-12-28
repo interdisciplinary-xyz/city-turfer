@@ -98,14 +98,14 @@ Full inventory: [features.md](../engineering/features.md).
   under the live track.
 - **See turf** on the always-dark Turf Map: heatmap glow zoomed out, strength-coloured hexagons
   zoomed in, faint tracks coloured by type, type filter, city and fit-all chips.
-- **Review**: Dashboard (this week, recent, next achievement, checklist), Stats (8-week chart, turf
-  area/cells/strong, all-time per type), History, Activity detail (splits, elevation ≈, turf gained,
-  rename, delete).
+- **Review**: Dashboard (this week, all-time distance, active days and days since the first
+  activity, recent, next achievement, checklist), Stats (8-week chart, turf area/cells/strong,
+  all-time per type), History, Activity detail (splits, elevation ≈, turf gained, rename, delete).
 - **Apple Health (iOS)**: import walks, hikes, runs and rides with routes (from the day you connect,
   Apple Watch included) so they claim turf; save new recordings to Health.
 - **Your city**: pick a Home City so maps open there.
-- **Daily goal** (opt-in): minutes of moving time a day on the Dashboard, the last 7 days and a
-  streak of days met; never a "missed" day.
+- **Daily goal** (opt-in): minutes of moving time a day on the Dashboard, the last 7 days, a
+  calendar of months with a summary each, and a streak of days met; never a "missed" day.
 - **Account** (v0.9.0, v0.10.0): sign in with an e-mailed code, or an optional account password;
   change name, e-mail and password; export your data; delete the account.
 - **Cloud backup** (opt-in, Info): one-way upload of activities, restore onto a new phone; Apple

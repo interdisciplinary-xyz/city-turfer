@@ -14,6 +14,24 @@ export function useActivities(limit = 500): ActivityListItem[] | null {
   return items;
 }
 
+/** When the first Activity started, read over all of them (the list above stops at its limit). */
+export function useFirstActivityStart(): number | null | undefined {
+  const c = useContainer();
+  const { dataVersion } = useApp();
+  const [at, set] = useState<number | null | undefined>(undefined);
+  useEffect(() => {
+    let current = true;
+    c.activityLog.firstStart
+      .execute()
+      .then((v) => current && set(v))
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [c, dataVersion]);
+  return at;
+}
+
 export function useActivity(id: string) {
   const c = useContainer();
   const { dataVersion } = useApp();

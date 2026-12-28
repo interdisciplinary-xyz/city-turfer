@@ -1,14 +1,10 @@
 name: CI
 
+# Manual only (Actions → CI → Run workflow). The gate runs on the developer's machine instead, with
+# no Actions minutes: ci:quality before every push, `pnpm qa:release` writes the version's QA record,
+# and `pnpm qa:check` holds merges into release/* and main to it (docs/process/release-manager.md,
+# "CI" and "The QA record"). Kept runnable for a cross-check on a clean runner.
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    branches: [main, 'release/**', 'scope/**']
-    paths-ignore: ['**/*.md', 'docs/**', 'LICENSE']
-  # scope/**: a small change may be pushed straight to the active scope (docs/process/release-manager.md)
-  push:
-    branches: [main, 'scope/**']
-    paths-ignore: ['**/*.md', 'docs/**', 'LICENSE']
   workflow_dispatch:
 
 concurrency:

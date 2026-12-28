@@ -112,8 +112,9 @@ right _before_ it is written:
      `verified:` only on docs you checked).
 5. **Measure, don't copy.** Fingerprints:
    `pnpm -C apps/mobile exec expo-updates fingerprint:generate --platform ios` (and `android`) on
-   the head you describe. CI: `gh pr checks <n>`. Never tick a gate you did not see pass; say where
-   a result came from (this run, a PR, the session log) and its date.
+   the head you describe. Gate results: the QA record's stamps (`pnpm qa:check`); no CI runs on
+   GitHub. Never tick a gate you did not see pass; say where a result came from (this run, a PR, the
+   session log) and its date.
 6. **Ship the docs.** `git add <explicit paths>`, a Conventional Commit (`docs(docs): …`; body lines
    ≤ 100 characters), `git push -u origin <branch>`, then
    `gh pr create --head <branch> --base <target> --title "city-turfer - <branch>" --body-file <file>`.

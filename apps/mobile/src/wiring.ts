@@ -347,6 +347,17 @@ export function wire(userId: string, db: Database, a: DeviceAdapters) {
     if (capped) {
       diagnostics.log('maintenance', { job: 'cap-gap-moving-time-v1', ...capped });
     }
+    // After the gap split (it recomputes its own Activities). A failure is retried next launch and
+    // doesn't hold up the jobs after it.
+    const elevation = await runOnce(db, 'recompute-elevation-gain-v2', () =>
+      activityLog.recomputeElevationGain.execute()
+    ).catch((e) => {
+      diagnostics.log('task-error', { code: 'maintenance', message: String(e) });
+      return null;
+    });
+    if (elevation) {
+      diagnostics.log('maintenance', { job: 'recompute-elevation-gain-v2', ...elevation });
+    }
     // Throws while the phone's zone can't be read: not marked done (retried next launch), and the
     // jobs after it still run.
     const zoned = await runOnce(db, 'activity-time-zones-v1', () => activityLog.assignMissingTimeZones.execute()).catch(

@@ -14,5 +14,8 @@
   "totalRow": "{count} · {distance} · {duration}",
   "allActivities": "All activities",
   "seeAll": "See all ›",
-  "seeAllLabel": "See all activities"
+  "seeAllLabel": "See all activities",
+  "totalDistance": "Total distance",
+  "activeDays": "Active days",
+  "daysSinceFirst": "Days since start"
 }

@@ -222,6 +222,8 @@ pnpm -C apps/mobile exec expo install <pkg>                     # add a native d
 pnpm run audit:brand             # every brand surface draws from @cityturfer/brand (tools/brand/surfaces.mjs)
 pnpm run brand:snapshot          # screenshots of every surface + contact sheet (needs web:dev, API, simulator)
 pnpm run test:e2e                # Maestro flows in apps/mobile/e2e/
+pnpm qa:release                  # release QA on this machine: local gate + Maestro suite into docs/sessions/v<X.Y.Z>-qa.md
+pnpm qa:check -- --pr <n>        # the QA record a merge into release/* (present) or main (complete) needs; --post-status
 node apps/mobile/tools/gen-route.mjs --type run --km 5 > apps/mobile/tools/fixtures/run-5k.gpx   # synthetic route
 node apps/mobile/tools/route-stats.mjs apps/mobile/tools/fixtures/run-5k.gpx                     # reference stats
 apps/mobile/tools/sim-location.sh ios|android apps/mobile/tools/fixtures/run-5k.gpx              # replay into a simulator
@@ -241,7 +243,11 @@ node apps/mobile/tools/turf-preview.mjs apps/mobile/tools/fixtures/history --out
   (`audit:logs`, `audit:harness`, `audit:i18n`: same keys, valid ICU and full plurals in every
   locale of the app and website catalogues; `audit:brand`: every surface in
   `tools/brand/surfaces.mjs` draws from `@cityturfer/brand`). `pnpm run test:e2e` = Maestro suite in
-  `apps/mobile/e2e/` (iOS Simulator).
+  `apps/mobile/e2e/` (iOS Simulator). Release QA is local, never GitHub Actions: every release
+  branch carries `docs/sessions/v<X.Y.Z>-qa.md`, written by `pnpm qa:release`, checked by
+  `pnpm qa:check` before a merge into `release/*` or `main` (release-manager, "The QA record").
+  `ci.yml` and `commit-naming.yml` run only by hand (no Actions minutes): the gate is `ci:quality`
+  before every push; only `release.yml` runs on its own, on the push to `main`.
 
 ## Claude Code setup
 
@@ -265,9 +271,10 @@ node apps/mobile/tools/turf-preview.mjs apps/mobile/tools/fixtures/history --out
 - Commands (`.claude/commands/`): `audit-docs` (`/audit-docs`).
 - Hooks (`.claude/settings.json`, rules in `tools/harness/hook-rules.mjs`): deny edits that break
   the dependency rule, touch `CHANGELOG.md`, secret files or generated native folders; deny push to
-  main, force-push to scope/release, hand-made tags, `--no-verify`, wrong PR title/base; ask before
-  merges and copying device data; flag unguarded logs and hard-coded brand hex after edits; Prettier
-  on save. A hook block is a rule doing its job: fix the cause, never route around it.
+  main, force-push to scope/release, hand-made tags, `--no-verify`, wrong PR title/base, and a merge
+  into release/* or main without its QA record (`qa:check`); ask before merges and copying device
+  data; flag unguarded logs and hard-coded brand hex after edits; Prettier on save. A hook block is
+  a rule doing its job: fix the cause, never route around it.
 - `pnpm run audit:harness` (in `ci:quality`) checks the harness still matches the code.
 
 ## Docs
