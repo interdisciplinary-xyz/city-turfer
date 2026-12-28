@@ -1,14 +1,9 @@
 name: Commit naming
 
-# Its own workflow, without CI's paths-ignore: docs-only PRs and pushes still get their commit
-# messages checked. Before, a docs PR skipped this check and its long lines failed the scope →
-# release PR later, when they could no longer be reworded.
+# Manual only, like ci.yml: commit messages are checked locally by the husky commit-msg hook and,
+# over origin/main..HEAD, by `pnpm qa:release` (docs/process/release-manager.md, "CI").
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    branches: [main, 'release/**', 'scope/**']
-  push:
-    branches: ['scope/**']
+  workflow_dispatch:
 
 concurrency:
   group: commit-naming-${{ github.ref }}

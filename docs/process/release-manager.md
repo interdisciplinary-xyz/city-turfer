@@ -24,17 +24,17 @@ feat/<domain>  ─PR→  scope/vX.Y.Z  ─PR→  release/vX.Y.Z  ─PR→  main 
   - Validation: Local: `pnpm run ci:quality`; recording changes also a simulator replay
 - `scope/vX.Y.Z`
   - Purpose: Integration branch for the milestone version; target of all feature branches.
-  - Validation: CI on every PR into `scope/**` and every push to it, including small changes
-    committed straight to scope (quality + commit naming), plus local `pnpm run test:e2e`; before
-    the scope → release merge, "update all docs" (the `docs-engineer` agent: PR bodies, session log,
-    CHANGELOG preview, stale docs)
+  - Validation: local only: `pnpm run ci:quality` before every PR and every small change committed
+    straight to scope (the pre-push hook re-runs types, arch and unit tests), plus
+    `pnpm run test:e2e`; before the scope → release merge, "update all docs" (the `docs-engineer`
+    agent: PR bodies, session log, CHANGELOG preview, stale docs)
 - `release/vX.Y.Z`
-  - Purpose: Stabilisation: cloud CI, e2e, real-device field test, OTA to testers.
-  - Validation: CI (`.github/workflows/ci.yml`); "update all docs" again before the founder merges
-    to `main`
+  - Purpose: Stabilisation: local release QA (gate and e2e), real-device field test, OTA to testers.
+  - Validation: the QA record (`pnpm qa:release`, `pnpm qa:check`); "update all docs" again before
+    the founder merges to `main`
 - `main`
   - Purpose: Validated, releasable code only.
-  - Validation: CI + release workflow tags it
+  - Validation: a complete QA record (`pnpm qa:check`); the release workflow tags it
 
 ## Hard rules
 
@@ -125,8 +125,8 @@ How:
    `git switch scope/vX.Y.Z && git pull --ff-only`, or `git switch --detach origin/scope/vX.Y.Z`
    when another worktree has the scope checked out.
 2. Run the full gate before the push: `pnpm run check:secret-files -- --tracked` and
-   `TURBO_FORCE=true pnpm run ci:quality` (no cached results) both pass. Together they are the CI
-   quality job, less the admin's Postgres tests (`apps/admin` is on the denylist). Run the
+   `TURBO_FORCE=true pnpm run ci:quality` (no cached results) both pass. Together they are the
+   quality gate, less the admin's Postgres tests (`apps/admin` is on the denylist). Run the
    `verify-change` checks for the touched area too: for example the web-motion visual and
    reduced-motion check for `apps/web`, `pnpm run brand:snapshot` for a `packages/brand` token (it
    reaches every surface and ships to the app as an OTA update).
@@ -140,15 +140,15 @@ How:
 5. Push: `git push origin HEAD:refs/heads/scope/vX.Y.Z`. Never force: the server rejects a push that
    is not a fast-forward; then `git pull --rebase origin scope/vX.Y.Z` on the local commit, rerun
    the gate, push again.
-6. Check the CI run the push starts (`gh run list --branch scope/vX.Y.Z --limit 1`). A red run on
-   scope is fixed at once, on a branch with a PR if the fix is not itself small.
+6. Nothing runs on GitHub after the push: the gate of step 2 is the check. A failure found later
+   (the next gate, `qa:release`) is fixed at once, on a branch with a PR if the fix is not itself
+   small.
 
 The commit lands in the CHANGELOG like any other (`release.yml` builds it from the Conventional
 Commits on merge to `main`). It has no PR number: the session log and the scope → release PR body
 list it by short SHA (`docs-engineer` reads them from `git log --first-parent`) and flag any direct
-commit without a review (other than copy, messages or docs) as a blocking item. CI runs on every
-push to `scope/**` (quality and commit naming), but only after the commit has landed; quality not at
-all for a push that changes only Markdown or `docs/` (`paths-ignore`): hence the local gate first.
+commit without a review (other than copy, messages or docs) as a blocking item. No CI runs after the
+push ([CI](#ci)): the local gate before it is the only check until `qa:release`.
 
 Guards: the `pre-bash` hook denies force-pushes, deletes and pushes to `main` in any refspec
 spelling, and asks before a push of another branch onto `release/*` or onto a scope older than the
@@ -162,10 +162,11 @@ Never directly on `release/*` or `main`: fixes after promotion still go through 
 ## Commits
 
 Conventional Commits, enforced by commitlint (`commitlint.config.mjs`) in the husky `commit-msg`
-hook and in CI: `type(scope): description` — types: feat, fix, perf, refactor, docs, test, ci,
-chore, style, build, revert. Scopes = bounded contexts / areas (commitlint doesn't restrict them):
-`identity`, `recording`, `activity-log`, `territory`, `cloud-backup`, `health-sync`, `platform`,
-`core`, `app`, `web`, `api`, `admin`, `brand`, `ui`, `e2e`, `tooling`, `harness`, `release`.
+hook and, over `origin/main..HEAD`, in `pnpm qa:release`: `type(scope): description` — types: feat,
+fix, perf, refactor, docs, test, ci, chore, style, build, revert. Scopes = bounded contexts / areas
+(commitlint doesn't restrict them): `identity`, `recording`, `activity-log`, `territory`,
+`cloud-backup`, `health-sync`, `platform`, `core`, `app`, `web`, `api`, `admin`, `brand`, `ui`,
+`e2e`, `tooling`, `harness`, `release`.
 
 `CHANGELOG.md` is generated from these commits by `commit-and-tag-version` (`.versionrc.json`):
 Features, Bug Fixes, Performance, Refactoring, Documentation, Tests, CI/CD (chore/style/build
@@ -272,27 +273,30 @@ is written, checked and enforced on this machine.
 - `pre-commit`: the secret-file guard (`tools/check-secret-files.mjs`) first, then lint-staged
   (ESLint --fix, then Prettier).
 - `commit-msg`: commitlint.
-- `pre-push`: `pnpm exec turbo run typecheck arch test:unit` (CI also runs Prettier, ESLint, the
-  builds and the audits), and `qa:check` on a direct push to `release/*` or `main`
-  ([The QA record](#the-qa-record)). Never skipped with `--no-verify`, docs-only pushes included.
+- `pre-push`: `pnpm exec turbo run typecheck arch test:unit` (`ci:quality` before the push adds
+  Prettier, ESLint, the builds and the audits), and `qa:check` on a direct push to `release/*` or
+  `main` ([The QA record](#the-qa-record)). Never skipped with `--no-verify`, docs-only pushes
+  included.
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every non-draft pull request into `main`, `release/**` and
-`scope/**` (feature to scope, scope to release, release to main), plus pushes to `main` and
-`scope/**` (a merged PR or a small change committed straight to scope):
+**No workflow runs on its own except the release.** The gate runs on the developer's machine, so it
+costs no GitHub Actions minutes:
 
-- `quality`: the secret-file guard over tracked files, then `pnpm run ci:quality` (Prettier, ESLint,
-  tsc, dependency rules, unit tests, builds, the admin's generated-files check, Node tool tests,
-  log, harness, i18n and E2E audits). A throwaway Postgres service backs `apps/admin`'s Payload
-  tests.
-- `commitlint` (`commit-naming.yml`, its own workflow without `paths-ignore`, so docs-only PRs are
-  checked too) lints every commit in the PR range, not only the last one, and the commits of a push
-  to `scope/**`.
+- before every push: `pnpm run ci:quality` (the `ship-branch` and `verify-change` skills), with the
+  husky hooks (secret-file guard and commitlint on commit, types, arch and unit tests on push);
+- per version: `pnpm qa:release` runs the whole gate (secret files, `ci:quality` with the Turbo
+  cache off, commitlint over `origin/main..HEAD`, the admin's Postgres tests) and the Maestro suite,
+  and writes the results into the QA record; `pnpm qa:check` holds merges into `release/*` and
+  `main` to it ([The QA record](#the-qa-record)).
 
-Cost control is kept by: skipping draft PRs, skipping docs-only changes (`paths-ignore`), cancelling
-superseded runs (`concurrency`), and keeping the heavy checks (Maestro E2E, device field test) out
-of CI (`pnpm test:chain` and the portal E2E have no CI job yet). The earlier rule that skipped PRs
-from `scope/*` heads is gone: the quality job is cheap and scope to release is the last gate before
-stabilisation. The push trigger on `scope/**` also runs the quality job once more after each feature
-PR merges into scope; that is the price of covering direct commits.
+`.github/workflows/ci.yml` (secret files, `ci:quality`, the admin's Postgres tests on a throwaway
+Postgres 17) and `commit-naming.yml` (commitlint) stay runnable by hand (Actions → Run workflow) for
+a cross-check on a clean runner; neither starts on a PR or a push. A PR shows the QA result as the
+`release-qa` commit status (`pnpm qa:check -- --pr <n> --post-status`), not as a CI check.
+
+`release.yml` is the one workflow on a trigger: a push to `main` (the merged release PR) runs
+`commit-and-tag-version`, which tags the version and writes `CHANGELOG.md`, about a minute per
+release. It used to wait for CI to pass on `main`; the QA record now gates that merge instead. While
+the organisation's Actions are locked (billing, 2026-12-28) it cannot run either: the founder clears
+that before merging a release into `main`.

@@ -42,7 +42,6 @@ git add <explicit paths> && git diff --staged --stat
 # not copy/messages or docs? run the mobile-reviewer agent on `git diff --staged` first
 git commit -m "fix(web): …" -m "Reviewed-by: mobile-reviewer" -m "Co-Authored-By: …"
 git push origin HEAD:refs/heads/scope/vX.Y.Z        # never --force (fast-forward only)
-gh run list --branch scope/vX.Y.Z --limit 1         # CI runs after the push lands
 ```
 
 Also run the `verify-change` checks for the touched area. Rejected push:
@@ -111,7 +110,7 @@ Body = `.github/pull_request_template.md`, filled honestly:
 
 ## 4. After
 
-- Report the PR URL and CI state (`gh pr checks <n>`).
+- Report the PR URL and the gate you ran (no CI runs on GitHub; a release PR shows `release-qa`).
 - **Never merge** (`gh pr merge` asks the user; squash/rebase are denied). Merge commits only.
 - Never tag, never run `pnpm run release` (commit-and-tag-version) and never edit `CHANGELOG.md`:
   `release.yml` does all three on merge to main. The preview is
