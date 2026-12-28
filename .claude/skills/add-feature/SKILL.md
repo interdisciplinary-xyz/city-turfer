@@ -49,10 +49,10 @@ Activity Log, Achievements and Identity (domain + application) lives in
 | `apps/web/` (landing, shared layout, `vercel.json`, `next.config.ts`) except the portal, `packages/dev-toolbar/`, website stories                                                           | `web-engineer`         | web-motion                       |
 | the portal paths in the `web-portal` skill (account subtree, `apps/web/src/lib/api/`, portal stories and E2E, `portal.*` keys)                                                              | `portal-engineer`      | web-portal                       |
 | `apps/mobile/e2e/`, `apps/mobile/src/test-support/`, `apps/mobile/tools/` fixtures and replay scripts, `docs/quality/e2e.md`                                                                | `mobile-test-engineer` | mobile-testing                   |
-| `docs/quality/quality-assurance.md`, `docs/quality/smoke-test.md`, the release QA report in the scope → release PR                                                                          | `qa-engineer`          | verify-change, mobile-testing    |
+| `docs/quality/quality-assurance.md`, `docs/quality/smoke-test.md`, `docs/quality/qa-record-template.md`, each version's QA record `docs/sessions/*-qa.md`                                   | `qa-engineer`          | verify-change, mobile-testing    |
 | `.claude/`, `tools/` (audits incl. `brand-audit.mjs`, `tools/brand/snapshot.mjs`, harness, release), `packages/config/`, `packages/eslint-config/`, CI, `.husky/`                           | `harness-engineer`     | ai-harness                       |
 | `docs/product/`, product specs in `docs/plans/`                                                                                                                                             | `product-manager`      | product-knowledge                |
-| `docs/sessions/`, `docs/INDEX.md`, scope/release PR bodies (not the QA report), CHANGELOG preview, docs facts                                                                               | `docs-engineer`        | ship-branch                      |
+| `docs/sessions/` (not `*-qa.md`), `docs/INDEX.md`, scope/release PR bodies (not the QA report), CHANGELOG preview, docs facts                                                               | `docs-engineer`        | ship-branch                      |
 
 Other `docs/` files belong to the owner of the area they describe. **Integration:** the main session
 commits and opens the PR (`ship-branch` skill); the founder merges. Cloud Backup belongs to

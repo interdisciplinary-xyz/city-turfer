@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 
 import { ACCENT } from '@/constants/colors';
 import { LOCATION_TASK } from '@/constants/location';
+import { MAX_VERTICAL_ACCURACY_M } from '@/constants/tracking';
 // The modules, not the @/i18n barrel: that one brings the React provider (not needed here, nor in Jest).
 import { loadLanguageSetting } from '@/i18n/language';
 import { translator } from '@/i18n/translator';
@@ -31,12 +32,21 @@ export function toFix(l: Location.LocationObject): Fix {
  * maths tolerates (null altitudes are skipped).
  * iOS reports unknown speed as -1 (handled by `>= 0`) and unknown altitude via verticalAccuracy,
  * so a 0 there is a real reading and is kept.
+ *
+ * Altitude is also dropped when its vertical accuracy (`altitudeAccuracy`) is worse than
+ * MAX_VERTICAL_ACCURACY_M: such readings wander tens of metres and read as climbing. iOS: a missing
+ * or negative verticalAccuracy means the altitude is invalid. Android: `verticalAccuracyMeters` is
+ * 0 when the chip gives none (no `hasVerticalAccuracy()` check upstream either), so 0 or missing is
+ * "unknown" and the altitude is kept.
  */
 export function toFixOn(l: Location.LocationObject, os: typeof Platform.OS): Fix {
   const c = l.coords;
   const unknownZero = os === 'android';
   const speed = c.speed != null && c.speed >= 0 && !(unknownZero && c.speed === 0) ? c.speed : null;
-  const alt = c.altitude != null && !(unknownZero && c.altitude === 0) ? c.altitude : null;
+  const alt =
+    c.altitude != null && !(unknownZero && c.altitude === 0) && altitudeTrusted(c.altitudeAccuracy, os)
+      ? c.altitude
+      : null;
   return {
     lat: c.latitude,
     lon: c.longitude,
@@ -45,6 +55,14 @@ export function toFixOn(l: Location.LocationObject, os: typeof Platform.OS): Fix
     alt,
     speed,
   };
+}
+
+function altitudeTrusted(verticalAccuracy: number | null, os: typeof Platform.OS): boolean {
+  if (verticalAccuracy == null || verticalAccuracy <= 0) {
+    // iOS: invalid altitude (negative; 0 is a real, perfect reading, kept). Android: unknown.
+    return os === 'android' || verticalAccuracy === 0;
+  }
+  return verticalAccuracy <= MAX_VERTICAL_ACCURACY_M;
 }
 
 export class ExpoLocationTracker implements LocationTracker {

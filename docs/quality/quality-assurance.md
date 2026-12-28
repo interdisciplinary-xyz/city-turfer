@@ -2,7 +2,7 @@
 status: canonical
 verified: 2026-10-23
 owner: founder
-scope: [package.json, .github/workflows, apps/mobile/e2e, tools/chain]
+scope: [package.json, .github/workflows, apps/mobile/e2e, tools/chain, tools/qa]
 summary:
   QA charter for scope → release — the ci:quality gate, testing rules and the release checklist
 ---
@@ -17,8 +17,8 @@ checklist). The `qa-engineer` agent runs this charter. Adapted from empatalk's Q
 
 ## 1. The quality gate
 
-The single local gate, also run by CI (`.github/workflows/ci.yml`) on every PR into `scope/**`,
-`release/**` and `main`:
+The single gate. It runs locally only, before every PR and push, and in `pnpm qa:release` for each
+version; no GitHub Actions run it on their own (release-manager, "CI"):
 
 ```bash
 pnpm run ci:quality   # format + lint + (typecheck, arch, unit, build via turbo) + admin types + tool tests + log, harness, i18n, brand and e2e audits
@@ -101,6 +101,11 @@ Copy into the `scope/vX.Y.Z` to `release/vX.Y.Z` PR description.
 - [ ] Version pinned in `package.json` and `app.json`; `CHANGELOG.md` untouched (generated on
       `main`)
 - [ ] Release PR opened as a draft; promotion to `main` is merged manually by the founder
+- [ ] The QA record `docs/sessions/v<X.Y.Z>-qa.md` is on the scope head (a merge into `release/*` is
+      refused without it); before release → main it is complete: `pnpm qa:release` run on the
+      release head after its last code change, every manual row has a result, the sign-off is
+      ticked, and `pnpm qa:check --pr <n> --post-status` passes (`docs/process/release-manager.md`,
+      "The QA record"; local only, no GitHub Actions)
 
 ## 5. Known gaps
 

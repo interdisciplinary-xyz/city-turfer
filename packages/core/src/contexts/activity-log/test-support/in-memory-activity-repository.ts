@@ -63,6 +63,10 @@ export class InMemoryActivityRepository implements ActivityRepository {
       };
     });
   }
+  async firstStartedAt(): Promise<number | null> {
+    const starts = [...this.rows.values()].map((r) => r.state.startedAt);
+    return starts.length ? Math.min(...starts) : null;
+  }
   async startsBetween(from: number, to: number) {
     return [...this.rows.values()]
       .filter((r) => r.state.startedAt >= from && r.state.startedAt < to)
@@ -80,6 +84,12 @@ export class InMemoryActivityRepository implements ActivityRepository {
   async saveCorrection(activity: Activity, track: readonly TrackPoint[]) {
     this.rows.set(activity.id, { state: activity.toState(), track: [...track], routes: [], checkedAt: null });
     this.events.push(...activity.pullEvents());
+  }
+  async saveElevationGain(id: string, elevGainM: number | null) {
+    const r = this.rows.get(id);
+    if (r) {
+      this.rows.set(id, { ...r, state: { ...r.state, summary: { ...r.state.summary, elevGainM } } });
+    }
   }
   async allIds() {
     return [...this.rows.values()].sort((a, b) => a.state.startedAt - b.state.startedAt).map((r) => r.state.id);

@@ -1,7 +1,7 @@
 import { weekStartOf } from '@/shared-kernel';
 
 import type { ActivityListItem } from '../../contract';
-import { activityStats } from '../activity-stats';
+import { activityStats, daysSince } from '../activity-stats';
 
 const at = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h).getTime();
 const item = (id: string, type: ActivityListItem['type'], startedAt: number, distanceM: number): ActivityListItem => ({
@@ -40,5 +40,36 @@ describe('activityStats', () => {
     expect(s.weeks.reduce((n, w) => n + w.count, 0)).toBe(3);
     expect(s.byType.walk).toMatchObject({ count: 2, distanceM: 5000 });
     expect(s.allTime).toMatchObject({ count: 4, distanceM: 16_000 });
+  });
+
+  it('counts active days: distinct local days, on the day an activity started', () => {
+    const s = activityStats(
+      [
+        item('a', 'walk', at(2026, 10, 16, 8), 1000),
+        item('b', 'run', at(2026, 10, 16, 19), 1000), // same day: one active day
+        item('c', 'cycle', at(2026, 10, 15, 23), 1000), // late evening counts on its own day
+        item('d', 'walk', at(2026, 10, 16, 0), 1000), // midnight belongs to the new day
+        item('e', 'walk', at(2025, 10, 16), 1000), // same date a year earlier is another day
+      ],
+      now
+    );
+    expect(s.activeDays).toBe(3);
+    expect(s.allTime.distanceM).toBe(5000);
+  });
+
+  it('has no active days without activities', () => {
+    expect(activityStats([], now).activeDays).toBe(0);
+  });
+
+  it('counts calendar days since the first activity, 0 on its day, across a clock change', () => {
+    // Sep 1 23:00 to Nov 2 00:00: 62 calendar days, past the October change.
+    expect(daysSince(at(2026, 9, 1, 23), at(2026, 11, 2, 0))).toBe(62);
+    expect(daysSince(at(2026, 10, 16, 6), at(2026, 10, 16, 23))).toBe(0);
+    expect(daysSince(at(2026, 10, 15, 23), at(2026, 10, 16, 0))).toBe(1);
+    expect(daysSince(at(2026, 10, 17), at(2026, 10, 16))).toBe(0); // a clock-skewed future start
+  });
+
+  it('has no first day without activities', () => {
+    expect(daysSince(null, now)).toBeNull();
   });
 });

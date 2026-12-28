@@ -182,3 +182,58 @@ describe('SqliteActivityRepository: rename, time zone, restore', () => {
     expect(await repo.exists('r2')).toBe(false);
   });
 });
+
+describe('SqliteActivityRepository: first start', () => {
+  const at = (id: string, startedAt: number) => {
+    const shifted = points.map((p) => ({ ...p, t: p.t - T0 + startedAt }));
+    return Activity.record({
+      id,
+      type: 'walk',
+      startedAt,
+      endedAt: startedAt + 180_000,
+      track: trackFromPoints(shifted),
+      now: startedAt,
+      resumedSegments: null,
+    });
+  };
+
+  it('is the earliest start over every Activity, whatever the list limit', async () => {
+    const { repo } = await setup();
+    expect(await repo.firstStartedAt()).toBeNull();
+    const day = 86_400_000;
+    await repo.save(at('newer', T0 + 30 * day), points);
+    await repo.save(at('oldest', T0), points);
+    await repo.save(at('middle', T0 + 10 * day), points);
+    expect((await repo.list(1)).map((a) => a.id)).toEqual(['newer']); // a capped list misses it…
+    expect(await repo.firstStartedAt()).toBe(T0); // …the query does not
+  });
+});
+
+describe('SqliteActivityRepository: elevation gain repair vs a rename in flight', () => {
+  it('saveElevationGain writes only the gain; a save from a stale aggregate never writes it back', async () => {
+    const { repo } = await setup();
+    await repo.save(record(null), points);
+    await repo.saveElevationGain('a', 1225); // as saved by the old algorithm
+    const staleForRename = (await repo.get('a'))!; // a rename loads it before the repair lands
+
+    await repo.saveElevationGain('a', 12);
+    staleForRename.rename('Vistula ride', T0 + 1000);
+    await repo.save(staleForRename);
+
+    const after = (await repo.get('a'))!.toState();
+    expect(after.summary.elevGainM).toBe(12);
+    expect(after.name).toBe('Vistula ride');
+  });
+
+  it('a repair after a rename keeps the new name', async () => {
+    const { repo } = await setup();
+    await repo.save(record(null), points);
+    const a = (await repo.get('a'))!;
+    a.rename('Morning loop', T0 + 1000);
+    await repo.save(a);
+    await repo.saveElevationGain('a', null);
+    const after = (await repo.get('a'))!.toState();
+    expect(after.name).toBe('Morning loop');
+    expect(after.summary.elevGainM).toBeNull();
+  });
+});

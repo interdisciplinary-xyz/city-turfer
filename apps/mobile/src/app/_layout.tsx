@@ -122,6 +122,10 @@ function Gate() {
           }}
         />
         <Stack.Screen
+          name='goal-history'
+          options={{ headerShown: true, title: t('screens.goalHistory'), headerBackTitle: back }}
+        />
+        <Stack.Screen
           name='goal'
           options={{
             presentation: 'modal',

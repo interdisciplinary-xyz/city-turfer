@@ -25,3 +25,16 @@ export function oracleStats(fixture: string): OracleStats {
   );
   return JSON.parse(out) as OracleStats;
 }
+
+/**
+ * Ground truth of a fixture from the generator that made it (tools/gen-route.mjs --format json):
+ * the noise-free route's distance, times and elevation gain. `args` are the fixture's generation
+ * arguments (the mobile-testing skill lists them).
+ */
+export function generatorTruth(args: readonly string[]): { distanceM: number; elevGainM: number } {
+  const out = execFileSync('node', [join(root, 'tools/gen-route.mjs'), ...args, '--format', 'json'], {
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  return (JSON.parse(out) as { truth: { distanceM: number; elevGainM: number } }).truth;
+}

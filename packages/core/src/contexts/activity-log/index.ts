@@ -8,11 +8,13 @@ import {
   CapEstimatedMovingTime,
   DeleteActivity,
   EstimateGapRoutes,
+  FirstActivityStartQuery,
   GetActivityDetail,
   GetGapEstimationSetting,
   ImportActivity,
   ListActivities,
   OverlappingActivitiesQuery,
+  RecomputeElevationGain,
   RecordActivityFromSession,
   RenameActivity,
   RestoreActivity,
@@ -28,6 +30,8 @@ export function createActivityLogApi(deps: ActivityLogDeps) {
     list: new ListActivities(deps),
     /** Activities started in [from, to) with their moving time (recorded + estimated). */
     startsBetween: new ActivityStartsQuery(deps),
+    /** When the first Activity started, over all of them (the Dashboard's days since start). */
+    firstStart: new FirstActivityStartQuery(deps),
     detail: new GetActivityDetail(deps),
     rename: new RenameActivity(deps),
     remove: new DeleteActivity(deps),
@@ -38,6 +42,7 @@ export function createActivityLogApi(deps: ActivityLogDeps) {
     estimateGapRoutes: new EstimateGapRoutes(deps),
     capEstimatedMovingTime: new CapEstimatedMovingTime(deps),
     assignMissingTimeZones: new AssignMissingTimeZones(deps),
+    recomputeElevationGain: new RecomputeElevationGain(deps),
     gapEstimationEnabled: new GetGapEstimationSetting(deps),
     setGapEstimationEnabled: new SetGapEstimationSetting(deps),
   };

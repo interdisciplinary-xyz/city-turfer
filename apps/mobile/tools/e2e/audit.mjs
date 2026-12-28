@@ -83,7 +83,11 @@ export function flowTestIds(flowText) {
       continue;
     }
     for (const m of line.matchAll(/\bid:\s*['"]([^'"]+)['"]/g)) {
-      ids.add(m[1]);
+      // Maestro reads an id as a regex: `a|b` (plain ids only) names each of them.
+      const parts = m[1].split('|');
+      for (const id of parts.every((x) => /^[\w-]+$/.test(x)) ? parts : [m[1]]) {
+        ids.add(id);
+      }
     }
   }
   return [...ids];

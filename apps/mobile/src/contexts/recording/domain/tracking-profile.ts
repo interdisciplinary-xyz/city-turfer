@@ -1,4 +1,4 @@
-import { ELEV_HYSTERESIS_M, MOVING_SPEED_MPS } from '@/constants/tracking';
+import { ELEV_HYSTERESIS_M, ELEV_SMOOTHING_WINDOW_S, MOVING_SPEED_MPS } from '@/constants/tracking';
 import { type ActivityType } from '@/shared-kernel';
 
 /**
@@ -15,6 +15,7 @@ export interface TrackingProfile {
   readonly movingSpeedMps: number;
   readonly autoPauseAfterS: number;
   readonly elevHysteresisM: number;
+  readonly elevWindowS: number;
   /**
    * Record screen only (never saved, not in the oracle): how long the live moving-time clock may
    * run on, on the phone's clock, after a moving fix arrives. It must cover one accepted-fix
@@ -29,6 +30,7 @@ const shared = (type: ActivityType) => ({
   type,
   movingSpeedMps: MOVING_SPEED_MPS[type],
   elevHysteresisM: ELEV_HYSTERESIS_M[type],
+  elevWindowS: ELEV_SMOOTHING_WINDOW_S[type],
 });
 
 const PROFILES: Record<ActivityType, TrackingProfile> = {

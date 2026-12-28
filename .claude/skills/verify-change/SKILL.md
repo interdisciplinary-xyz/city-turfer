@@ -77,8 +77,8 @@ Across workspaces at once: `pnpm exec turbo run typecheck arch test:unit --affec
 ## 3. The full gate
 
 Before pushing: `pnpm run ci:quality` (Prettier, ESLint, tsc, dependency rules, Jest, tool tests,
-log audit, e2e audit) — the same job CI runs. A small change pushed straight to scope gets CI only
-after it has landed, so it needs `pnpm run check:secret-files -- --tracked` and
+log audit, e2e audit): nothing checks a push on GitHub (CI runs only by hand), so this is the gate.
+A small change pushed straight to scope needs `pnpm run check:secret-files -- --tracked` and
 `TURBO_FORCE=true pnpm run ci:quality` (no cached results) to pass first, plus the checks of section
 2 for the area it touches (for example the web-motion visual check, `brand:snapshot` for a token):
 `ship-branch` skill, step 1a. For scope → release: `pnpm run test:e2e` too.
