@@ -95,6 +95,9 @@ Status: ✅ canonical · ⚠️ superseded · 🕰️ historical · 🚧 propose
   other on 2026-10-25; the input for the branding unification plan, ranked
 - ✅ [`quality/e2e.md`](quality/e2e.md): Maestro critical paths, flow inventory, known gaps and how
   to add a flow
+- ✅ [`quality/qa-record-template.md`](quality/qa-record-template.md): Template of a version's QA
+  record (docs/sessions/vX.Y.Z-qa.md) — tool-written gate and e2e sections, the manual tests with
+  their results, and the sign-off that qa:check reads
 - ✅ [`quality/quality-assurance.md`](quality/quality-assurance.md): QA charter for scope → release
   — the ci:quality gate, testing rules and the release checklist
 - ✅ [`quality/smoke-test.md`](quality/smoke-test.md): Manual physical-iPhone checklist before scope
@@ -107,7 +110,8 @@ Status: ✅ canonical · ⚠️ superseded · 🕰️ historical · 🚧 propose
 - ✅ [`process/docs-conventions.md`](process/docs-conventions.md): How docs/ declares its own
   freshness — frontmatter, folders, filenames, probes and the audit
 - ✅ [`process/release-manager.md`](process/release-manager.md): Branch flow feat → scope → release
-  → main, small changes straight to scope, PR titles, Conventional Commits, changelog, OTA vs native
+  → main, small changes straight to scope, PR titles, the QA record (local release QA), Conventional
+  Commits, changelog, OTA vs native
 - ✅ [`process/session-migration.md`](process/session-migration.md): How to hand a session off and
   pick it up again without losing context — the version session log is the source of truth
 
@@ -151,6 +155,8 @@ Status: ✅ canonical · ⚠️ superseded · 🕰️ historical · 🚧 propose
 - ✅ [`sessions/v0.17.0.md`](sessions/v0.17.0.md): Session log v0.17.0 (in progress, cut 2026-11-13)
   — scope cut from the v0.16.0 release commit; must-fix items carried from the v0.16.0 global
   review, open founder decisions, proposed "first strangers" line
+- 🚧 [`sessions/v0.18.0-qa.md`](sessions/v0.18.0-qa.md): QA record for v0.18.0 (in progress) — local
+  gate, e2e run, manual tests and sign-off
 - 🕰️ [`sessions/v0.2.0.md`](sessions/v0.2.0.md): Session log v0.2.0 through the Me menu and
   achievements; predates the Dashboard, Me drawer and login rename (PRs 23–25) and still says
   app.json is unpinned (pinned in f04bcf3)
