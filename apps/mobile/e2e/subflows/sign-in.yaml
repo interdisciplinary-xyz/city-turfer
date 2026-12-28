@@ -8,7 +8,7 @@ appId: com.cityturfer.app
 - extendedWaitUntil: { notVisible: { id: 'sign-in-email' }, timeout: 3000, optional: true }
 - runFlow:
     file: dismiss-save-password.yaml
-    env: { ANCHOR: 'sign-in-email', OTHER: 'sign-in-email' }
+    env: { IDS: 'sign-in-email' }
 - tapOn: { id: 'sign-in-email' }
 - eraseText: 60
 - inputText: ${EMAIL}
@@ -21,8 +21,9 @@ appId: com.cityturfer.app
 - inputText: ${PASSWORD}
 # Submit via the keyboard's Go key (the button sits under the keyboard).
 - pressKey: Enter
-# Signed in (the Dashboard) or refused (the error): iOS may offer to save the password over either.
-- extendedWaitUntil: { visible: { id: 'dashboard-greeting' }, timeout: 8000, optional: true }
+# Signed in (the tab bar) or refused (the error): iOS may offer to save the password over either.
+# Wait for either first (a slow sign-in is not the sheet), then dismiss a sheet if one came.
+- extendedWaitUntil: { visible: { id: 'tab-me|dashboard-greeting|sign-in-error' }, timeout: 20000, optional: true }
 - runFlow:
     file: dismiss-save-password.yaml
-    env: { ANCHOR: 'dashboard-greeting', OTHER: 'sign-in-error' }
+    env: { IDS: 'tab-me|dashboard-greeting|sign-in-error|sign-in-email|sign-in-password' }
