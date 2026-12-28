@@ -829,20 +829,65 @@ const PR_MERGE_VALUE_OPTIONS = [
   '-A',
 ];
 
-/**
- * The PRs a command merges: one entry per `gh pr merge`, its selector (number, URL or branch), or
- * '' for the current branch's PR. The release-qa hook checks each one's QA record
- * (tools/qa/qa-check.mjs --pr) before the merge runs.
- */
-export function prMergeSelectors(line) {
-  const out = [];
-  for (const words of shellCommands(line)) {
-    const gh = ghCall(words);
-    if (gh?.group === 'pr' && gh.action === 'merge') {
-      out.push(splitArgs(gh.args, PR_MERGE_VALUE_OPTIONS).positional[0] ?? '');
+/** A `gh api` path that merges a PR (`repos/{owner}/{repo}/pulls/<n>/merge`), its number or null. */
+function apiMergePr(args) {
+  for (const a of args) {
+    const m = a.match(/(?:^|\/)pulls\/(\d+)\/merge\/?$/);
+    if (m) {
+      return m[1];
     }
   }
-  return out;
+  return null;
+}
+
+/**
+ * The PRs a command merges, through `gh pr merge` or `gh api …/pulls/<n>/merge`: the selector
+ * (number, URL or branch; '' = the PR of the branch checked out where it runs), that branch (null
+ * when the line cannot tell, as after a `cd` to an unknown folder), and the folder. The release-qa
+ * hook checks each one's QA record (tools/qa/qa-check.mjs --pr) before the merge runs.
+ * @returns {{ selector: string, branch: string | null | undefined, cwd: string | null }[]}
+ */
+export function prMerges(line, ctx = {}) {
+  const merges = [];
+  bashFindings(line, { ...ctx, merges });
+  return merges;
+}
+
+/** Time the release-qa hook gives `qa:check`, well under the pre-bash hook's own 10 s timeout
+ * (.claude/settings.json): a hook that times out does not block the call, so the check must answer
+ * first, and a check still running then is an `ask`, never a pass. */
+export const QA_CHECK_BUDGET_MS = 8000;
+
+/**
+ * The finding for one merge's QA check. `run`: the result of `qa-check --pr`, or null when the PR
+ * could not be named (no number and an unknown branch).
+ * @param {string | null} pr
+ * @param {{ status: number | null, out: string, error?: string } | null} run
+ */
+export function qaCheckFinding(pr, run) {
+  if (!pr || !run) {
+    return {
+      decision: 'ask',
+      rule: 'release-qa',
+      message:
+        'Cannot tell which PR this merge is, so its QA record was not checked. Name the PR (gh pr merge <n>) or run `pnpm qa:check -- --pr <n>` first.',
+    };
+  }
+  if (run.status === 0) {
+    return null;
+  }
+  if (run.status === 1) {
+    return {
+      decision: 'deny',
+      rule: 'release-qa',
+      message: `The QA record does not allow this merge yet:\n${run.out}`,
+    };
+  }
+  return {
+    decision: 'ask',
+    rule: 'release-qa',
+    message: `Could not check the QA record for PR ${pr} (pnpm qa:check -- --pr ${pr}): ${run.error ?? (run.out || 'no output')}`,
+  };
 }
 
 const PUSH_VALUE_OPTIONS = ['-o', '--push-option', '--repo', '--receive-pack', '--exec'];
@@ -1180,10 +1225,23 @@ export function bashFindings(line, ctx = {}) {
       );
     }
 
+    if (gh?.group === 'api' && apiMergePr(gh.args.length ? [gh.action, ...gh.args] : [gh.action ?? ''])) {
+      ask(
+        'pr-merge',
+        "PR merges are the founder's call (merge commits, never squash; main only by hand). Confirm this merge."
+      );
+      ctx.merges?.push({ selector: apiMergePr([gh.action ?? '', ...gh.args]), branch: here, cwd });
+    }
+
     if (gh?.group === 'pr') {
       const { action, args } = gh;
 
       if (action === 'merge') {
+        ctx.merges?.push({
+          selector: splitArgs(args, PR_MERGE_VALUE_OPTIONS).positional[0] ?? '',
+          branch: here,
+          cwd,
+        });
         ask(
           'pr-merge',
           "PR merges are the founder's call (merge commits, never squash; main only by hand). Confirm this merge."

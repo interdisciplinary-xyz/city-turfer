@@ -232,26 +232,37 @@ is written, checked and enforced on this machine.
      without it the gate is INCOMPLETE.
   2. **E2E**: a Release build of the commit for the booted iOS Simulator, with the API URL baked in
      as `http://127.0.0.1:8787` (it starts the API dev server with `AUTH_FIXED_CODE` when none
-     answers), then the whole Maestro suite (`apps/mobile/e2e/run.sh`). PASS needs every flow of
+     answers), then the whole Maestro suite (`apps/mobile/e2e/run.sh`). `apps/mobile/ios` is
+     generated and gitignored, so it may be an older commit's: the step compares the commit's iOS
+     fingerprint with the one the native project was generated for
+     (`apps/mobile/ios/.qa-fingerprint`) and runs `expo prebuild --platform ios` first when they
+     differ or none is recorded. The fingerprint goes into the stamp. PASS needs every flow of
      `apps/mobile/e2e/config.yaml` to run and pass; a skipped flow makes it INCOMPLETE, and `--flow`
      stamps a slice that can never ship.
 
-  It refuses a tree with uncommitted changes and exits 0 PASS, 1 FAIL, 2 INCOMPLETE.
+  It refuses a tree with uncommitted changes, except the record itself and `.claude/agent-memory/`
+  (notes that never ship), and exits 0 PASS, 1 FAIL, 2 INCOMPLETE.
 
 - **`pnpm qa:check`** (`tools/qa/qa-check.mjs`, the rule in `tools/qa/check.mjs`):
   - into `release/*` (scope → release, a fix on the release branch): the record exists at the head.
   - into `main` (release → main): the head contains `origin/main`; both sections are stamped on an
-    ancestor of the head, from a clean, whole run, with nothing but `docs/**` changed since; each is
-    PASS or waived by name (`<!-- qa:waive {"section":…,"reason":…,"by":…} -->`, the founder's
-    call); every manual row has a result; every sign-off box is ticked.
+    ancestor of the head, from a clean, whole run, with nothing but `docs/**` and
+    `.claude/agent-memory/**` changed since; each is PASS or waived by name
+    (`<!-- qa:waive {"section":…,"reason":…,"by":…} -->`, the founder's call); every manual row has
+    a result; every sign-off box is ticked.
 
   `pnpm qa:check --pr <n>` checks a PR's head as pushed, `--post-status` sets the commit status
   `release-qa` on it through the API (no Actions minutes), so the PR shows the result.
 
-- **Where it holds.** The Claude hook (`.claude/hooks/pre-bash.mjs`) runs `qa:check --pr` before
-  every `gh pr merge` and refuses the merge when it fails. `.husky/pre-push` runs it on a direct
-  push to `release/*` or `main`. A merge made in GitHub's web page is held only by the `release-qa`
-  status: making it a required check in branch protection is the founder's choice.
+- **Where it holds.**
+  - The Claude hook (`.claude/hooks/pre-bash.mjs`) runs `qa:check --pr` before every `gh pr merge`
+    and `gh api …/pulls/<n>/merge`, in the checkout the command runs in, and refuses the merge when
+    it fails. It gives the check 8 s (the hook itself has 10 s); a check that cannot answer in time,
+    or a merge whose PR it cannot name, gets a confirmation prompt, never a pass.
+  - `.husky/pre-push` runs it on a direct push to `release/*` or `main`.
+  - **A merge clicked on github.com is not held by anything yet.** `qa:check --pr <n> --post-status`
+    puts a `release-qa` status on the PR head (a step of the record's sign-off); making `release-qa`
+    a required check in branch protection, so the button waits for it, is the founder's decision.
 - **What a stamp proves.** It is text in a Markdown file: `qa:check` proves it is well formed and
   names a commit the head contains, with no code changed since, but not that `qa:release` wrote it.
   The review of the commit that adds the record is the control: its diff changes only the record.

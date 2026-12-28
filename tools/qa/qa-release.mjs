@@ -30,6 +30,8 @@ import { e2eOutcome, e2eSection, flowsOrder, gateSection, parseJunit } from './q
 const API_URL = 'http://127.0.0.1:8787';
 const BUNDLE = 'com.cityturfer.app';
 const TEMPLATE = 'docs/quality/qa-record-template.md';
+/** In apps/mobile/ios: the iOS fingerprint that native project was generated for (written here). */
+const NATIVE_MARKER = '.qa-fingerprint';
 
 function sh(cmd, args, opts = {}) {
   const r = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, ...opts });
@@ -180,10 +182,37 @@ async function runE2e({ commit, ran, flow }) {
     console.log('qa:release: e2e not run: no booted iOS Simulator (xcrun simctl boot <udid>).');
     return { result: 'INCOMPLETE', text: incomplete('No booted iOS Simulator.') };
   }
-  if (!existsSync(join(root, 'apps/mobile/ios'))) {
-    console.log('qa:release: e2e not run: apps/mobile/ios is missing (pnpm -C apps/mobile exec expo prebuild).');
-    return { result: 'INCOMPLETE', text: incomplete('No native iOS project to build (apps/mobile/ios).') };
+
+  // apps/mobile/ios is generated and gitignored: it may come from an older commit. Its fingerprint
+  // marker says which native project it is; when it is not this commit's, prebuild first.
+  const fp = sh('pnpm', ['-C', 'apps/mobile', 'exec', 'expo-updates', 'fingerprint:generate', '--platform', 'ios'], {
+    cwd: root,
+  });
+  let fingerprint = null;
+  try {
+    fingerprint = JSON.parse(fp.out.slice(fp.out.indexOf('{'))).hash ?? null;
+  } catch {
+    fingerprint = null;
   }
+  if (!fingerprint) {
+    return { result: 'INCOMPLETE', text: incomplete('Could not compute the iOS fingerprint of this commit.') };
+  }
+  const marker = join(root, 'apps/mobile/ios', NATIVE_MARKER);
+  let native = 'matched the existing native project';
+  if (!existsSync(marker) || readFileSync(marker, 'utf8').trim() !== fingerprint) {
+    console.log('qa:release: the native iOS project is not known to match this commit; expo prebuild --platform ios…');
+    const prebuild = sh('pnpm', ['-C', 'apps/mobile', 'exec', 'expo', 'prebuild', '--platform', 'ios'], {
+      cwd: root,
+      env: { ...process.env, CI: '1' },
+    });
+    writeFileSync(join(logDir, 'prebuild.log'), prebuild.out);
+    if (prebuild.code !== 0) {
+      return { result: 'INCOMPLETE', text: incomplete(`expo prebuild failed (log ${join(logDir, 'prebuild.log')}).`) };
+    }
+    writeFileSync(marker, `${fingerprint}\n`);
+    native = 'prebuilt in this run';
+  }
+  const nativeNote = `iOS fingerprint \`${fingerprint.slice(0, 12)}\`, native project ${native}`;
 
   const api = await startApi();
   try {
@@ -240,7 +269,10 @@ async function runE2e({ commit, ran, flow }) {
     const cases = report && existsSync(report) ? parseJunit(readFileSync(report, 'utf8')) : [];
     const outcome = e2eOutcome({ expected, cases, filtered: Boolean(flow), exitCode: e2e.code });
     console.log(`qa:release: e2e ${outcome.result} (log ${join(logDir, 'maestro.log')})`);
-    return { result: outcome.result, text: e2eSection({ commit, ran, device: device.label, command, cases, outcome }) };
+    return {
+      result: outcome.result,
+      text: e2eSection({ commit, ran, device: device.label, command, cases, outcome, note: nativeNote, fingerprint }),
+    };
   } finally {
     stopApi(api);
   }

@@ -75,5 +75,6 @@ One row per user-visible change of the version (its PRs are in the scope → rel
 - [ ] `pnpm qa:release` run on the release head after its last code change; both sections PASS or
       waived by name above
 - [ ] Every manual row has a result; every fail names a merged PR
-- [ ] `pnpm qa:check --pr <release → main PR>` passes (add `--post-status` to show it on the PR)
+- [ ] `pnpm qa:check -- --pr <release → main PR> --post-status` passes, and the `release-qa` status
+      shows on the PR
 - [ ] Release → main PR links this record

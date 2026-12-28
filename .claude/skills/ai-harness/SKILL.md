@@ -50,8 +50,12 @@ description: >-
   `pnpm exec commit-and-tag-version …`, `npx …` or `pnpm run release --dry-run`; pnpm passes `--` on
   to the script, so `pnpm run release -- --dry-run` is the real release), wrong PR title/base on
   `gh pr create` and `gh pr edit` (`--fill` still needs `--title`; a head outside the branch naming
-  may target only a scope), squash merges (`--squash=true` too); ask for `gh pr merge`,
-  `git reset --hard`, copying data off a physical iPhone.
+  may target only a scope), squash merges (`--squash=true` too); ask for `gh pr merge` (and
+  `gh api …/pulls/<n>/merge`), `git reset --hard`, copying data off a physical iPhone.
+  **release-qa**: before each merge it runs `tools/qa/qa-check.mjs --pr` in the folder the command
+  runs in (8 s budget, `QA_CHECK_BUDGET_MS`): a PR into `release/*` needs the version's QA record,
+  into `main` a complete one; a failing record denies, an unknown PR or a check that cannot answer
+  asks.
 - **Agent-scoped Bash** `read-only-bash.mjs` (in an agent's `hooks:`): an allowlist of reading
   commands and of pnpm scripts that only check (`PNPM_READ_ONLY_SCRIPT`); with `--allow <paths>`
   also redirects into those paths and branch/commit/push/PR, for agents with an edit allowlist.

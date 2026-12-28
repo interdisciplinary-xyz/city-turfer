@@ -5,8 +5,8 @@
 # Never skip it with --no-verify: fix the failing check instead.
 
 # release-qa: a push straight to release/* needs the version's QA record, one to main a complete
-# record for the pushed commit (tools/qa/qa-check.mjs). Merges made on GitHub are held by the
-# `release-qa` commit status and the Claude hook instead.
+# record for the pushed commit (tools/qa/qa-check.mjs). A `gh pr merge` is checked by the Claude
+# hook; a merge clicked on github.com only by the `release-qa` status, if branch protection requires it.
 ZERO=0000000000000000000000000000000000000000
 while read -r _local_ref local_sha remote_ref _remote_sha; do
   [ "$local_sha" = "$ZERO" ] && continue

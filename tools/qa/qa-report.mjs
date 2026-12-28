@@ -105,8 +105,11 @@ export function e2eOutcome({ expected, cases, filtered, exitCode }) {
 }
 
 /** The `e2e` section (without its fences). */
-export function e2eSection({ commit, ran, outcome, cases, device, command, note }) {
+export function e2eSection({ commit, ran, outcome, cases, device, command, note, fingerprint }) {
   const meta = { commit, result: outcome.result, ran, device };
+  if (fingerprint) {
+    meta.fingerprint = fingerprint;
+  }
   if (outcome.reasons.some((r) => r.startsWith('Only part'))) {
     meta.filtered = true;
   }

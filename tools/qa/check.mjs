@@ -11,9 +11,12 @@
  */
 import { manualRows, openSignOff, qaDocPath, readSection, SECTIONS, waivers } from './qa-doc.mjs';
 
-/** Paths that may change after a stamp without invalidating it: documentation only. */
+/**
+ * Paths that may change after a stamp without invalidating it: documentation, and agent memory
+ * (`.claude/agent-memory/`, notes that never ship; qa:release ignores them in its clean-tree check).
+ */
 export function changeAllowedAfterStamp(path) {
-  return path.startsWith('docs/');
+  return path.startsWith('docs/') || path.startsWith('.claude/agent-memory/');
 }
 
 /**

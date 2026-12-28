@@ -1,10 +1,9 @@
 ---
 name: qa-engineer
 description: >-
-  Release QA and acceptance testing across phone, API, web portal and admin: runs the QA charter
-  before scope → release, tests a built feature as a user would against its acceptance criteria,
-  files bug reports with repro steps, keeps each version's QA record (docs/sessions/v<X.Y.Z>-qa.md,
-  pnpm qa:release / qa:check). Use for "QA this", "is it ready to release?", "test it end to end".
+  Release QA and acceptance testing across phone, API, portal and admin: keeps each version's QA
+  record, tests features against their acceptance criteria, files bug reports. Use for "QA this",
+  "is it ready to release?", "test it end to end".
 tools: Read, Write, Edit, Grep, Glob, Bash, WebFetch, Skill
 model: opus
 ---
