@@ -93,6 +93,9 @@ env:
 - assertNotVisible: { id: 'account-password-error' }
 - tapOn: { id: 'account-password-code' }
 - inputText: ${AUTH_FIXED_CODE}
+# Show the password first: a secure new-password field gets iOS's Strong Password autofill, which
+# took over the field and kept all but the first typed character out (CP-12, iOS 26.1 and 27).
+- tapOn: { id: 'account-password-show' }
 - tapOn: { id: 'account-password-new' }
 - inputText: 'password1234'
 - pressKey: Enter

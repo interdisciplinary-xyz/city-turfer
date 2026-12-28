@@ -35,7 +35,7 @@ none; the audit enforces this. Gaps are listed honestly in section 3.
 | CP-9  | Apple Health: connect, import workouts with routes (iOS)                                                                                                                                                                             | `11-apple-health`                   | Simulator only; Watch on device                                                                                                                                                                                                                                       |
 | CP-10 | Home City: pick a city (accent-free search) from Me and from the Record tab, Turf Map chip, clear it                                                                                                                                 | `12-home-city`                      | Chip asserted; camera position checked by screenshot only                                                                                                                                                                                                             |
 | CP-11 | Record tab turf toggle: on by default, hides and shows the turf, remembered, available while recording                                                                                                                               | `13-record-turf`                    | Toggle state asserted; the turf on the map checked by screenshot only                                                                                                                                                                                                 |
-| CP-12 | Account tab: with a code-signed-in account, rename (header shows it), change email, set the account password (breached refused), sign in with it, remove it                                                                          | `15-account-settings`               | Needs the API dev server (`AUTH_FIXED_CODE`); not run on a device yet; about 2 min waiting out the 1-step-up-code-a-minute limit                                                                                                                                      |
+| CP-12 | Account tab: with a code-signed-in account, rename (header shows it), change email, set the account password (breached refused), sign in with it, remove it                                                                          | `15-account-settings`               | Needs the API dev server (`AUTH_FIXED_CODE`); types into the shown password field, the hidden one is a manual check (Known gaps); about 2 min waiting out the 1-step-up-code-a-minute limit                                                                           |
 | CP-13 | Language setting: Polish on Info, Dashboard, Stats and Record, survives a restart, System brings English back (always left on System)                                                                                                | `16-language`                       | Simulator only; plural forms and long Polish words checked by screenshot                                                                                                                                                                                              |
 | CP-14 | Local profile backup: admin@ gets "Email me a code" on Info, a wrong code is refused, the right one links and turns backup on; the app password then opens it with no server credentials and the offer is back                       | `17-local-profile-backup`           | Needs the API dev server (admin@ takes the fixed code on PGlite); server side proven by `pnpm test:chain` (`local-profile-backup.test.ts`); Simulator run: 2026-10-24 (iOS 26.1)                                                                                      |
 | CP-15 | Share photo: from History, pick a library photo, 9:16 card preview with layout, turf and place controls, Share opens the system share sheet; after Finish the "Share a photo?" prompt (Not now, Don't ask again, never from History) | `20-share-photo`, `21-share-prompt` | Simulator only, library path (no camera on the Simulator; `run.sh` adds `apps/mobile/e2e/fixtures/share-photo.png` to the library); the shared JPEG's size and EXIF checked by hand, see `docs/plans/share-photo-2026-11-11.md`; Instagram and WhatsApp need a device |
@@ -106,12 +106,30 @@ step-up code and spends about 2 minutes asleep on purpose.
   `apps/mobile/src/__tests__/apple-health.test.ts` and was verified once on the Simulator (the
   `hs_links` export row, and the next import skipping our own workout). Apple Watch workouts can
   only be tested on a device.
-- **CP-12 fails on iOS 26.1, later than before.** The number-pad code fields no longer use
-  `hideKeyboard` (which failed on the iOS 26.1 simulator, #158): the flows submit them with
-  `pressKey: Enter`, and code sign-in and the e-mail change now pass (2026-10-31). The flow then
-  stops at the new account password: only the first character of `password1234` reaches the field
-  (`textContentType='newPassword'`; likely iOS's Strong Password autofill). Not fixed yet.
-  `08-sign-out` no longer depends on it: signed out, it signs in to admin first.
+- **CP-12 runs on the shown password field only.** The number-pad code fields are submitted with
+  `pressKey: Enter` (`hideKeyboard` failed on the iOS 26.1 simulator, #158). Typed into the hidden
+  new-password field (`secureTextEntry` with `textContentType='newPassword'`), only the first
+  character arrived on the iOS 26.1 and iOS 27 simulators; the cause was never traced (iOS Strong
+  Password autofill, or Maestro typing into a secure field). Since 2026-12-28 the flow taps Show
+  password first and passes on the iOS 27 Simulator (Release build): rename, e-mail change, the
+  breached password refused, set, sign in with it, remove. **The default path, a hidden field with
+  Strong Password autofill, is not covered**: it is a manual row of each QA record (set an account
+  password with the field hidden, on an iPhone). `08-sign-out` does not depend on CP-12.
+- **iOS "Save Password?" is invisible to Maestro (iOS 27 Simulator).** The sheet belongs to a system
+  process: while it is up Maestro sees none of its buttons and none of the app, so it cannot be
+  found by text. It comes up a moment after a password leaves the screen, also after a wrong one
+  when the email is edited, and swallows what is typed next (`01-auth` failed on it, 2026-12-28).
+  `subflows/dismiss-save-password.yaml` detects it by the screen's own ids going missing and taps
+  where Not Now sits (a point, tuned on the iPhone 17 Pro Simulator); `subflows/sign-in.yaml` calls
+  it before typing the email and after submitting the password.
+- **The suite runs on Release builds too** (`pnpm qa:release`). Developer tools then show only after
+  five long-presses on the Info screen's version line: `subflows/dev-tools.yaml` does that before a
+  flow taps `seed-demo` or `seed-health`. `subflows/launch.yaml` takes the Dashboard tab as signed
+  in, since an earlier flow may leave the taller Dashboard scrolled past its greeting.
+- **The Apple Health sheet changed on iOS 27.** After Turn On All, Continue sits at the bottom of a
+  scrolling page (Maestro also reports an off-layout "Allow" there, which does nothing), then the
+  history page asks for Allow. `11-apple-health` scrolls to Continue on iOS 27 and taps Allow on iOS
+  26 and before.
 - Android has no Maestro run today.
 
 - **Share photo has no camera or Instagram coverage.** The Simulator has no camera, so

@@ -9,6 +9,8 @@ tags: [health]
       - runFlow: subflows/launch.yaml
       - tapOn: { id: 'tab-me' }
       - tapOn: { id: 'me-menu-info' }
+      # The card's heading shows connected or not; bring the card into view before checking.
+      - scrollUntilVisible: { element: { text: 'Apple Health' }, centerElement: true }
       - runFlow:
           when: { visible: { id: 'health-connect' } }
           commands:
@@ -20,8 +22,22 @@ tags: [health]
                 when: { visible: 'Select All.*|Turn On All' }
                 commands:
                   - tapOn: 'Select All.*|Turn On All' # "Select All N Topics" on iOS 26, "Turn On All" before
-                  - tapOn: '^Allow$'
-                  # iOS 26 asks how much history to share. The import only takes workouts that end after
+                  # iOS 27: the page's Continue sits at its bottom, below the fold (an "Allow" Maestro
+                  # also reports there is off-layout; tapping it does nothing). iOS 26: Allow, top right.
+                  - scrollUntilVisible: { element: { text: '^Continue$' }, timeout: 8000, optional: true }
+                  - runFlow:
+                      when: { visible: '^Continue$' }
+                      commands:
+                        - tapOn: '^Continue$'
+                        - extendedWaitUntil:
+                            { visible: 'All Recorded Data and Future Data', timeout: 5000, optional: true }
+                  - runFlow:
+                      when: { notVisible: 'All Recorded Data and Future Data' }
+                      commands:
+                        - tapOn: '^Allow$'
+                        - extendedWaitUntil:
+                            { visible: 'All Recorded Data and Future Data', timeout: 5000, optional: true }
+                  # iOS 26+ asks how much history to share. The import only takes workouts that end after
                   # connecting, so any answer works; all of it keeps the sheet the same on every run.
                   - runFlow:
                       when: { visible: 'All Recorded Data and Future Data' }
@@ -30,6 +46,7 @@ tags: [health]
                         - tapOn: '^Allow$'
       - scrollUntilVisible: { element: { id: 'health-import-switch' } }
       - extendedWaitUntil: { visible: { id: 'health-last-import' }, timeout: 30000 }
+      - runFlow: subflows/dev-tools.yaml
       - scrollUntilVisible: { element: { id: 'seed-health' } }
       - tapOn: { id: 'seed-health' }
       - extendedWaitUntil: { visible: 'Health workouts added', timeout: 60000 }

@@ -25,8 +25,9 @@ onFlowComplete:
 - extendedWaitUntil: { visible: 'Język', timeout: 5000 }
 - assertVisible: 'Język systemu.*'
 - assertNotVisible: 'Language'
-- scrollUntilVisible: { element: 'Twoje dane', direction: UP, timeout: 20000 }
-- assertVisible: 'Wersja aplikacji'
+# Each heading in turn: with Apple Health connected the cards are taller, and both may not fit.
+- scrollUntilVisible: { element: 'Wersja aplikacji', direction: UP, timeout: 20000 }
+- scrollUntilVisible: { element: 'Twoje dane', timeout: 20000 }
 - assertNotVisible: 'Your data'
 - scrollUntilVisible: { element: { id: 'language-row' }, timeout: 20000 }
 - assertVisible: { id: 'language-pl', selected: true }
