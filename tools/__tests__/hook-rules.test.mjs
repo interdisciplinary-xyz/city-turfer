@@ -17,6 +17,7 @@ import {
   expectedBase,
   importSpecifiers,
   parseShell,
+  prMergeSelectors,
   protectedFileFindings,
   readOnlyBashFindings,
   remindersFor,
@@ -1256,4 +1257,17 @@ test('read-only-bash and edit-allowlist hooks end to end', () => {
   assert.equal(edit('NOTEBOOK.md'), 'ask');
   assert.equal(edit('apps/mobile/src/app/(tabs)/record.tsx'), 'deny');
   assert.equal(edit('.claude/agents/product-manager.md'), 'deny');
+});
+
+// --- prMergeSelectors (release-qa) ------------------------------------------
+
+test('prMergeSelectors finds every gh pr merge and its PR, skipping option values', () => {
+  assert.deepEqual(prMergeSelectors('gh pr merge 245 --merge'), ['245']);
+  assert.deepEqual(prMergeSelectors('gh pr merge --merge --subject "x y" 250'), ['250']);
+  assert.deepEqual(prMergeSelectors('gh -R org/repo pr merge --merge'), ['']);
+  assert.deepEqual(
+    prMergeSelectors('git fetch && gh pr merge 1 --merge && gh pr merge https://github.com/o/r/pull/2'),
+    ['1', 'https://github.com/o/r/pull/2']
+  );
+  assert.deepEqual(prMergeSelectors('gh pr view 245 && git merge x'), []);
 });

@@ -1,6 +1,19 @@
 # Fast local gate (~40s uncached, under a second when nothing changed). test:unit waits on its
 # dependencies' typecheck (turbo.json), so a packages/core or brand change reruns the app tests.
-# CI runs the full quality job (lint, format, types, architecture rules, unit tests, audits) on
-# every non-draft pull request and on every push to main or scope/**.
+# The full gate is `pnpm run ci:quality` (also .github/workflows/ci.yml); release QA runs locally
+# through `pnpm qa:release` (docs/process/release-manager.md, "The QA record").
 # Never skip it with --no-verify: fix the failing check instead.
+
+# release-qa: a push straight to release/* needs the version's QA record, one to main a complete
+# record for the pushed commit (tools/qa/qa-check.mjs). Merges made on GitHub are held by the
+# `release-qa` commit status and the Claude hook instead.
+ZERO=0000000000000000000000000000000000000000
+while read -r _local_ref local_sha remote_ref _remote_sha; do
+  [ "$local_sha" = "$ZERO" ] && continue
+  case "$remote_ref" in
+    refs/heads/main) node tools/qa/qa-check.mjs --head "$local_sha" --stage ship || exit 1 ;;
+    refs/heads/release/v*) node tools/qa/qa-check.mjs --head "$local_sha" --stage release || exit 1 ;;
+  esac
+done
+
 pnpm exec turbo run typecheck arch test:unit

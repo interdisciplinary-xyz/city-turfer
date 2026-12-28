@@ -816,6 +816,35 @@ function ghCall(words) {
   return { group: words[k], action: words[k + 1], args: words.slice(k + 2) };
 }
 
+/** Value-taking options of `gh pr merge` (their values are not the PR selector). */
+const PR_MERGE_VALUE_OPTIONS = [
+  '--subject',
+  '-t',
+  '--body',
+  '-b',
+  '--body-file',
+  '-F',
+  '--match-head-commit',
+  '--author-email',
+  '-A',
+];
+
+/**
+ * The PRs a command merges: one entry per `gh pr merge`, its selector (number, URL or branch), or
+ * '' for the current branch's PR. The release-qa hook checks each one's QA record
+ * (tools/qa/qa-check.mjs --pr) before the merge runs.
+ */
+export function prMergeSelectors(line) {
+  const out = [];
+  for (const words of shellCommands(line)) {
+    const gh = ghCall(words);
+    if (gh?.group === 'pr' && gh.action === 'merge') {
+      out.push(splitArgs(gh.args, PR_MERGE_VALUE_OPTIONS).positional[0] ?? '');
+    }
+  }
+  return out;
+}
+
 const PUSH_VALUE_OPTIONS = ['-o', '--push-option', '--repo', '--receive-pack', '--exec'];
 
 /** A version `--release-as` may name in a preview. */
