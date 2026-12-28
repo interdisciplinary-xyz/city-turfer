@@ -10,8 +10,13 @@ appId: com.cityturfer.app
     when: { true: '${!DEV_URL}' }
     commands:
       - launchApp: { stopApp: false }
+# Signed in, the greeting may be scrolled off a tall Dashboard (an earlier flow scrolled it), but
+# the tab bar's Dashboard tab always shows.
 - extendedWaitUntil:
-    { visible: 'Sign in|Zaloguj się|Start .*|Zacznij .*|Continue|Dalej|Hello, .*|Cześć.*', timeout: 60000 }
+    {
+      visible: 'Sign in|Zaloguj się|Start .*|Zacznij .*|Continue|Dalej|Hello, .*|Cześć.*|Dashboard|Pulpit',
+      timeout: 60000,
+    }
 - runFlow:
     when: { visible: 'Continue|Dalej' }
     commands: [{ tapOn: 'Continue|Dalej' }]

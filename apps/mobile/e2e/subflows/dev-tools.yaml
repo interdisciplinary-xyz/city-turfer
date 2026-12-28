@@ -1,0 +1,18 @@
+# On the Info screen: make the developer tools (seed-demo, seed-health) visible. A dev build shows
+# them (__DEV__); a Release build, as pnpm qa:release runs, only after five long-presses on the
+# version line, for as long as the screen stays open. With the tools already showing, nothing to do.
+appId: com.cityturfer.app
+---
+- runFlow:
+    when: { notVisible: { id: 'seed-demo' } }
+    commands:
+      # The version line is the Info screen's first card; the caller may have scrolled down.
+      - scrollUntilVisible: { element: { id: 'app-version-press' }, direction: UP }
+      - longPressOn: { id: 'app-version-press' }
+      - longPressOn: { id: 'app-version-press' }
+      - longPressOn: { id: 'app-version-press' }
+      - longPressOn: { id: 'app-version-press' }
+      - longPressOn: { id: 'app-version-press' }
+      - runFlow:
+          when: { visible: 'Developer tools are now visible.*' }
+          commands: [{ tapOn: 'OK' }]

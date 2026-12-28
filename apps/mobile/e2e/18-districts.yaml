@@ -30,6 +30,7 @@ onFlowComplete:
       - extendedWaitUntil: { notVisible: { id: 'districts-list' }, timeout: 5000 }
       - setLocation: { latitude: 52.213302, longitude: 20.998991 }
       - runFlow: subflows/open-info.yaml
+      - runFlow: subflows/dev-tools.yaml
       - scrollUntilVisible: { element: { id: 'seed-demo' } }
       - tapOn: { id: 'seed-demo' }
       - extendedWaitUntil: { visible: 'Demo history added', timeout: 240000 }

@@ -2,9 +2,18 @@ appId: com.cityturfer.app
 ---
 - tapOn: { id: 'sign-in-email' }
 - eraseText: 60
+# After a wrong password, clearing the email removes the password field, and iOS then raises
+# "Save Password?" over the form, swallowing what is typed next. Give it a moment to come up and
+# dismiss it before typing; with no sheet the email field stays visible and nothing is tapped.
+- extendedWaitUntil: { notVisible: { id: 'sign-in-email' }, timeout: 3000, optional: true }
+- runFlow:
+    file: dismiss-save-password.yaml
+    env: { ANCHOR: 'sign-in-email', OTHER: 'sign-in-email' }
+- tapOn: { id: 'sign-in-email' }
+- eraseText: 60
 - inputText: ${EMAIL}
 # The keyboard's Next key submits the email; a local profile (admin, demo) then asks for its
-# password, which gets the focus. Wait for it, then tap it (the keyboard is already up by now).
+# password, which gets the focus.
 - pressKey: Enter
 - extendedWaitUntil: { visible: { id: 'sign-in-password' }, timeout: 10000 }
 - tapOn: { id: 'sign-in-password' }
@@ -12,7 +21,8 @@ appId: com.cityturfer.app
 - inputText: ${PASSWORD}
 # Submit via the keyboard's Go key (the button sits under the keyboard).
 - pressKey: Enter
-# iOS may offer to save the password after a successful sign-in; dismiss it.
+# Signed in (the Dashboard) or refused (the error): iOS may offer to save the password over either.
+- extendedWaitUntil: { visible: { id: 'dashboard-greeting' }, timeout: 8000, optional: true }
 - runFlow:
-    when: { visible: 'Not Now' }
-    commands: [{ tapOn: 'Not Now' }]
+    file: dismiss-save-password.yaml
+    env: { ANCHOR: 'dashboard-greeting', OTHER: 'sign-in-error' }

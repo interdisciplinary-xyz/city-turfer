@@ -112,6 +112,21 @@ step-up code and spends about 2 minutes asleep on purpose.
   stops at the new account password: only the first character of `password1234` reaches the field
   (`textContentType='newPassword'`; likely iOS's Strong Password autofill). Not fixed yet.
   `08-sign-out` no longer depends on it: signed out, it signs in to admin first.
+- **iOS "Save Password?" is invisible to Maestro (iOS 27 Simulator).** The sheet belongs to a system
+  process: while it is up Maestro sees none of its buttons and none of the app, so it cannot be
+  found by text. It comes up a moment after a password leaves the screen, also after a wrong one
+  when the email is edited, and swallows what is typed next (`01-auth` failed on it, 2026-12-28).
+  `subflows/dismiss-save-password.yaml` detects it by the screen's own ids going missing and taps
+  where Not Now sits (a point, tuned on the iPhone 17 Pro Simulator); `subflows/sign-in.yaml` calls
+  it before typing the email and after submitting the password.
+- **The suite runs on Release builds too** (`pnpm qa:release`). Developer tools then show only after
+  five long-presses on the Info screen's version line: `subflows/dev-tools.yaml` does that before a
+  flow taps `seed-demo` or `seed-health`. `subflows/launch.yaml` takes the Dashboard tab as signed
+  in, since an earlier flow may leave the taller Dashboard scrolled past its greeting.
+- **The Apple Health sheet changed on iOS 27.** After Turn On All, Continue sits at the bottom of a
+  scrolling page (Maestro also reports an off-layout "Allow" there, which does nothing), then the
+  history page asks for Allow. `11-apple-health` scrolls to Continue on iOS 27 and taps Allow on iOS
+  26 and before.
 - Android has no Maestro run today.
 
 - **Share photo has no camera or Instagram coverage.** The Simulator has no camera, so
