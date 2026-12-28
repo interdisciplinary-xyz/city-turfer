@@ -2,10 +2,10 @@
 status: canonical
 verified: 2026-11-12
 owner: founder
-scope: [.github/workflows, .husky, .versionrc.json, commitlint.config.mjs, tools/release]
+scope: [.github/workflows, .husky, .versionrc.json, commitlint.config.mjs, tools/release, tools/qa]
 summary:
-  Branch flow feat → scope → release → main, small changes straight to scope, PR titles,
-  Conventional Commits, changelog, OTA vs native
+  Branch flow feat → scope → release → main, small changes straight to scope, PR titles, the QA
+  record (local release QA), Conventional Commits, changelog, OTA vs native
 ---
 
 # Branching, release & changelog policy
@@ -78,6 +78,9 @@ feat/<domain>  ─PR→  scope/vX.Y.Z  ─PR→  release/vX.Y.Z  ─PR→  main 
    `scope/*`.
 9. Scope → release and release → main PRs carry screenshots of every surface, demo data only
    ([Screenshots in release PRs](#screenshots-in-release-prs)). Decided by the founder, 2026-11-12.
+10. **Every release branch carries the version's QA record, `docs/sessions/v<X.Y.Z>-qa.md`**, and
+    release QA runs on this machine, not in GitHub Actions ([The QA record](#the-qa-record)).
+    Decided by the founder, 2026-12-28, adapted from youdesc's QA record.
 
 ## Small changes straight to scope
 
@@ -210,13 +213,68 @@ Checklist line for the PR body:
 A screenshot is evidence of what the build renders, not a design review: `brand-designer` and
 `art-director-specialist` still judge the look.
 
+## The QA record
+
+Adapted on 2026-12-28 from youdesc (`youtube-manager/docs/process/release-manager.md`, hard rule 12
+and "QA results on the release PR"), with one change: **nothing runs in GitHub Actions**. The record
+is written, checked and enforced on this machine.
+
+- **The record.** `docs/sessions/v<X.Y.Z>-qa.md`, kept by `qa-engineer`, started from
+  [`docs/quality/qa-record-template.md`](../quality/qa-record-template.md) when the scope opens. It
+  holds two tool-written sections (the local gate and the Maestro run), the manual tests (this
+  version's changes, the real-iPhone field test, the journey in English and Polish), each with a
+  result (pass, fail #PR, known, n/a), and the sign-off.
+- **`pnpm qa:release`** (`tools/qa/qa-release.mjs`), on a clean checkout of the release head after
+  its last code change, writes both sections, each stamped with the commit it ran on:
+  1. **Local gate**: the steps of `ci.yml` and `commit-naming.yml`: the secret-file guard,
+     `ci:quality` with the Turbo cache off, and commitlint over `origin/main..HEAD`. The admin's
+     Postgres tests run when `PAYLOAD_TEST_DATABASE_URL` points at a throwaway database, as in CI;
+     without it the gate is INCOMPLETE.
+  2. **E2E**: a Release build of the commit for the booted iOS Simulator, with the API URL baked in
+     as `http://127.0.0.1:8787` (it starts the API dev server with `AUTH_FIXED_CODE` when none
+     answers), then the whole Maestro suite (`apps/mobile/e2e/run.sh`). `apps/mobile/ios` is
+     generated and gitignored, so it may be an older commit's: the step compares the commit's iOS
+     fingerprint with the one the native project was generated for
+     (`apps/mobile/ios/.qa-fingerprint`) and runs `expo prebuild --platform ios` first when they
+     differ or none is recorded. The fingerprint goes into the stamp. PASS needs every flow of
+     `apps/mobile/e2e/config.yaml` to run and pass; a skipped flow makes it INCOMPLETE, and `--flow`
+     stamps a slice that can never ship.
+
+  It refuses a tree with uncommitted changes, except the record itself and `.claude/agent-memory/`
+  (notes that never ship), and exits 0 PASS, 1 FAIL, 2 INCOMPLETE.
+
+- **`pnpm qa:check`** (`tools/qa/qa-check.mjs`, the rule in `tools/qa/check.mjs`):
+  - into `release/*` (scope → release, a fix on the release branch): the record exists at the head.
+  - into `main` (release → main): the head contains `origin/main`; both sections are stamped on an
+    ancestor of the head, from a clean, whole run, with nothing but `docs/**` and
+    `.claude/agent-memory/**` changed since; each is PASS or waived by name
+    (`<!-- qa:waive {"section":…,"reason":…,"by":…} -->`, the founder's call); every manual row has
+    a result; every sign-off box is ticked.
+
+  `pnpm qa:check --pr <n>` checks a PR's head as pushed, `--post-status` sets the commit status
+  `release-qa` on it through the API (no Actions minutes), so the PR shows the result.
+
+- **Where it holds.**
+  - The Claude hook (`.claude/hooks/pre-bash.mjs`) runs `qa:check --pr` before every `gh pr merge`
+    and `gh api …/pulls/<n>/merge`, in the checkout the command runs in, and refuses the merge when
+    it fails. It gives the check 8 s (the hook itself has 10 s); a check that cannot answer in time,
+    or a merge whose PR it cannot name, gets a confirmation prompt, never a pass.
+  - `.husky/pre-push` runs it on a direct push to `release/*` or `main`.
+  - **A merge clicked on github.com is not held by anything yet.** `qa:check --pr <n> --post-status`
+    puts a `release-qa` status on the PR head (a step of the record's sign-off); making `release-qa`
+    a required check in branch protection, so the button waits for it, is the founder's decision.
+- **What a stamp proves.** It is text in a Markdown file: `qa:check` proves it is well formed and
+  names a commit the head contains, with no code changed since, but not that `qa:release` wrote it.
+  The review of the commit that adds the record is the control: its diff changes only the record.
+
 ## Hooks
 
 - `pre-commit`: the secret-file guard (`tools/check-secret-files.mjs`) first, then lint-staged
   (ESLint --fix, then Prettier).
 - `commit-msg`: commitlint.
 - `pre-push`: `pnpm exec turbo run typecheck arch test:unit` (CI also runs Prettier, ESLint, the
-  builds and the audits). Never skipped with `--no-verify`, docs-only pushes included.
+  builds and the audits), and `qa:check` on a direct push to `release/*` or `main`
+  ([The QA record](#the-qa-record)). Never skipped with `--no-verify`, docs-only pushes included.
 
 ## CI
 

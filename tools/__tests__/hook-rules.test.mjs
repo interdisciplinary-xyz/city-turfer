@@ -17,7 +17,10 @@ import {
   expectedBase,
   importSpecifiers,
   parseShell,
+  prMerges,
   protectedFileFindings,
+  QA_CHECK_BUDGET_MS,
+  qaCheckFinding,
   readOnlyBashFindings,
   remindersFor,
   shellCommands,
@@ -1256,4 +1259,57 @@ test('read-only-bash and edit-allowlist hooks end to end', () => {
   assert.equal(edit('NOTEBOOK.md'), 'ask');
   assert.equal(edit('apps/mobile/src/app/(tabs)/record.tsx'), 'deny');
   assert.equal(edit('.claude/agents/product-manager.md'), 'deny');
+});
+
+// --- release-qa: prMerges, qaCheckFinding and the hook --------------------------------
+
+test('prMerges finds gh pr merge and gh api merges with their PR, skipping option values', () => {
+  const sel = (line, ctx = CTX) => prMerges(line, ctx).map((m) => m.selector);
+  assert.deepEqual(sel('gh pr merge 245 --merge'), ['245']);
+  assert.deepEqual(sel('gh pr merge --merge --subject "x y" 250'), ['250']);
+  assert.deepEqual(sel('git fetch && gh pr merge 1 --merge && gh pr merge https://github.com/o/r/pull/2'), [
+    '1',
+    'https://github.com/o/r/pull/2',
+  ]);
+  assert.deepEqual(sel('gh api -X PUT repos/{owner}/{repo}/pulls/251/merge -f merge_method=merge'), ['251']);
+  assert.deepEqual(sel('gh pr view 245 && git merge x && gh api repos/o/r/pulls/3'), []);
+});
+
+test('prMerges: a merge with no PR names the branch of the folder it runs in', () => {
+  const branchAt = (dir) => ({ '/r/release-wt': 'release/v0.18.0' })[dir];
+  const ctx = { ...CTX, cwd: '/r/main', branchAt };
+  assert.deepEqual(prMerges('gh -R org/repo pr merge --merge', ctx), [
+    { selector: '', branch: 'feat/territory', cwd: '/r/main' },
+  ]);
+  assert.deepEqual(prMerges('cd ../release-wt && gh pr merge --merge', ctx), [
+    { selector: '', branch: 'release/v0.18.0', cwd: '/r/release-wt' },
+  ]);
+  // A folder the line cannot resolve leaves the branch unknown: the hook then asks.
+  assert.equal(prMerges('cd "$SOMEWHERE" && gh pr merge --merge', ctx)[0].branch, null);
+});
+
+test('gh api merges ask like gh pr merge', () => {
+  assert.ok(rules(bashFindings('gh api -X PUT repos/o/r/pulls/9/merge', CTX)).includes('pr-merge'));
+});
+
+test('qaCheckFinding: 0 passes, 1 denies, anything else or an unknown PR asks', () => {
+  assert.equal(qaCheckFinding('245', { status: 0, out: '' }), null);
+  assert.equal(qaCheckFinding('245', { status: 1, out: 'missing' }).decision, 'deny');
+  const timedOut = qaCheckFinding('245', { status: null, out: '', error: 'no answer within 8 s' });
+  assert.equal(timedOut.decision, 'ask');
+  assert.match(timedOut.message, /no answer within 8 s/);
+  assert.equal(qaCheckFinding('245', { status: 2, out: 'gh: not logged in' }).decision, 'ask');
+  assert.equal(qaCheckFinding(null, null).decision, 'ask');
+  assert.ok(QA_CHECK_BUDGET_MS < 10_000, 'must answer before the pre-bash hook timeout in .claude/settings.json');
+});
+
+test('pre-bash hook asks, never passes, when a merge PR cannot be named', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'qa-hook-'));
+  try {
+    const out = runHook('pre-bash.mjs', { tool_input: { command: 'gh pr merge --merge' }, cwd: dir });
+    assert.equal(out.hookSpecificOutput.permissionDecision, 'ask');
+    assert.match(out.hookSpecificOutput.permissionDecisionReason, /release-qa/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
