@@ -106,12 +106,12 @@ step-up code and spends about 2 minutes asleep on purpose.
   `apps/mobile/src/__tests__/apple-health.test.ts` and was verified once on the Simulator (the
   `hs_links` export row, and the next import skipping our own workout). Apple Watch workouts can
   only be tested on a device.
-- **CP-12 fails on iOS 26.1, later than before.** The number-pad code fields no longer use
-  `hideKeyboard` (which failed on the iOS 26.1 simulator, #158): the flows submit them with
-  `pressKey: Enter`, and code sign-in and the e-mail change now pass (2026-10-31). The flow then
-  stops at the new account password: only the first character of `password1234` reaches the field
-  (`textContentType='newPassword'`; likely iOS's Strong Password autofill). Not fixed yet.
-  `08-sign-out` no longer depends on it: signed out, it signs in to admin first.
+- **CP-12 passes again (2026-12-28, iOS 27 Simulator, Release build).** The number-pad code fields
+  are submitted with `pressKey: Enter` (`hideKeyboard` failed on the iOS 26.1 simulator, #158). The
+  new account password used to lose all but its first character to iOS's Strong Password autofill
+  (`textContentType='newPassword'`); the flow now taps Show password first, so the field is not a
+  secure one and iOS leaves it alone. `08-sign-out` does not depend on it: signed out, it signs in
+  to admin first.
 - **iOS "Save Password?" is invisible to Maestro (iOS 27 Simulator).** The sheet belongs to a system
   process: while it is up Maestro sees none of its buttons and none of the app, so it cannot be
   found by text. It comes up a moment after a password leaves the screen, also after a wrong one
