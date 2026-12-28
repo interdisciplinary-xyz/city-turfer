@@ -17,8 +17,8 @@ checklist). The `qa-engineer` agent runs this charter. Adapted from empatalk's Q
 
 ## 1. The quality gate
 
-The single local gate, also run by CI (`.github/workflows/ci.yml`) on every PR into `scope/**`,
-`release/**` and `main`:
+The single gate. It runs locally only, before every PR and push, and in `pnpm qa:release` for each
+version; no GitHub Actions run it on their own (release-manager, "CI"):
 
 ```bash
 pnpm run ci:quality   # format + lint + (typecheck, arch, unit, build via turbo) + admin types + tool tests + log, harness, i18n, brand and e2e audits

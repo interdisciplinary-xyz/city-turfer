@@ -246,6 +246,8 @@ node apps/mobile/tools/turf-preview.mjs apps/mobile/tools/fixtures/history --out
   `apps/mobile/e2e/` (iOS Simulator). Release QA is local, never GitHub Actions: every release
   branch carries `docs/sessions/v<X.Y.Z>-qa.md`, written by `pnpm qa:release`, checked by
   `pnpm qa:check` before a merge into `release/*` or `main` (release-manager, "The QA record").
+  `ci.yml` and `commit-naming.yml` run only by hand (no Actions minutes): the gate is `ci:quality`
+  before every push; only `release.yml` runs on its own, on the push to `main`.
 
 ## Claude Code setup
 

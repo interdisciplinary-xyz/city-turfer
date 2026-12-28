@@ -1,7 +1,5 @@
 # CityTurfer
 
-[![CI](https://github.com/interdisciplinary-xyz/city-turfer/actions/workflows/ci.yml/badge.svg)](https://github.com/interdisciplinary-xyz/city-turfer/actions/workflows/ci.yml)
-
 <p align="center">
   <img src="packages/brand/svg/mark.svg" alt="CityTurfer" width="160">
 </p>
