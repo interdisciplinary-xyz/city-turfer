@@ -10,7 +10,7 @@ import { usePalette } from '@/ui-kit/theme';
 
 import type { GoalMonth, LocalDay } from '../contract';
 import { type GoalHistoryViewProps, HISTORY_PAGE_MONTHS } from './goal-card.constants';
-import { localDayMs, monthCells, monthMetText, movingFigure, weekdayNames } from './goal-days';
+import { localDayMs, monthCells, monthFrozenText, monthMetText, movingFigure, weekdayNames } from './goal-days';
 import { useGoalHistory } from './hooks';
 
 /**
@@ -53,6 +53,7 @@ const MonthCard = memo(function MonthCard({ month, today }: { month: GoalMonth; 
   const time = movingFigure(summary.movingS);
   const metText = monthMetText(summary, month.days.at(-1)?.day === today, t);
   const average = movingFigure(summary.averageMovingS);
+  const frozenText = monthFrozenText(summary, t);
   return (
     <Card testID={`goal-month-${month.month}`} style={s.card}>
       <View style={s.heading}>
@@ -62,6 +63,11 @@ const MonthCard = memo(function MonthCard({ month, today }: { month: GoalMonth; 
         <Text testID={`goal-month-met-${month.month}`} style={[s.met, { color: p.muted }]}>
           {metText}
         </Text>
+        {frozenText && (
+          <Text testID={`goal-month-frozen-${month.month}`} style={[s.frozen, { color: p.muted }]}>
+            {frozenText}
+          </Text>
+        )}
       </View>
       <MonthGrid weekdays={weekdayNames()} leading={cells.leading} days={cells.days} />
       <View style={s.stats}>
@@ -88,5 +94,6 @@ const s = StyleSheet.create({
     letterSpacing: DISPLAY_TRACKING,
   },
   met: { fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.semibold },
+  frozen: { fontSize: FONT_SIZE.caption, fontWeight: FONT_WEIGHT.semibold },
   stats: { flexDirection: 'row', gap: SPACE.sm },
 });

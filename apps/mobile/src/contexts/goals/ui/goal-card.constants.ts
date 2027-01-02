@@ -12,6 +12,15 @@ export type GoalCardProps = {
   onChange: () => void;
   /** Open the calendar of months from the progress card. */
   onOpenHistory: () => void;
+  /** Open the streak freeze info sheet (the freeze count or "What's a freeze?"). */
+  onOpenFreezes: () => void;
+};
+
+export type GoalFreezeInfoProps = {
+  /** The recording in progress, counted on screen as the card counts it; null when none. */
+  live: { movingS: number; startedAt: number } | null;
+  /** Got it, or the header's Close: close the sheet. */
+  onDone: () => void;
 };
 
 export type GoalHistoryViewProps = {
@@ -34,3 +43,9 @@ export const STEPPER_BUTTON_SIZE = 64;
 export const STREAK_FLAME_SIZE = 34;
 /** Unlit flame with no streak yet: quieter, the size of the card title. */
 export const STREAK_FLAME_IDLE_SIZE = FONT_SIZE.lead;
+/** Snowflake beside the freeze count, in points (the size of the count's text). */
+export const FREEZE_SYMBOL_SIZE = FONT_SIZE.body;
+/** Snowflake heading the freeze info sheet, in points. */
+export const FREEZE_INFO_SYMBOL_SIZE = 40;
+/** Smallest touch target of the card's freeze count and link, in points. */
+export const FREEZE_TARGET_SIZE = 44;

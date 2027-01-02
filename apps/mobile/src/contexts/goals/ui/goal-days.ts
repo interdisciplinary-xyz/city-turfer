@@ -16,12 +16,16 @@ export function localDayMs(day: LocalDay): number {
   return new Date(y, m - 1, d, 12).getTime();
 }
 
-/** A day spelled out for a screen reader. */
+/** A day spelled out for a screen reader; a frozen day says so (the snowflake is not read). */
 function dayLabel(d: GoalDay, name: string, t: T<'goals'>): string {
   const done = minutesOf(d.movingS);
-  return d.goalMinutes == null
-    ? t('dayNoGoal', { day: name, done })
-    : t('dayLabel', { day: name, done, goal: d.goalMinutes, met: d.met ? 'yes' : 'no' });
+  if (d.goalMinutes == null) {
+    return t('dayNoGoal', { day: name, done });
+  }
+  if (d.frozen) {
+    return t('dayFrozen', { day: name, done, goal: d.goalMinutes });
+  }
+  return t('dayLabel', { day: name, done, goal: d.goalMinutes, met: d.met ? 'yes' : 'no' });
 }
 
 /** The week as day-strip columns: Intl weekday names, units spelled out for a screen reader. */
@@ -35,6 +39,7 @@ export function stripDays(week: GoalDay[], t: T<'goals'>, locale?: string): DayS
       label: formatWeekdayShort(ms, locale),
       progress: shareOf(d),
       met: d.met,
+      frozen: d.frozen,
       noTarget: d.goalMinutes == null,
       current: today,
       accessibilityLabel: dayLabel(d, name, t),
@@ -69,6 +74,7 @@ export function monthCells(
       ...base,
       progress: shareOf(d),
       met: d.met,
+      frozen: d.frozen,
       noTarget: d.goalMinutes == null,
       current: key === today,
       accessibilityLabel: dayLabel(d, name, t),
@@ -97,4 +103,9 @@ export function monthMetText(summary: GoalMonthSummary, running: boolean, t: T<'
     return running ? t('month.fresh') : t('month.set', { total: summary.goalDays });
   }
   return t('month.met', { met: summary.metDays, total: summary.goalDays });
+}
+
+/** The month's frozen days, only when there are any (nothing at 0: never a count of misses). */
+export function monthFrozenText(summary: GoalMonthSummary, t: T<'goals'>): string | null {
+  return summary.frozenDays > 0 ? t('month.frozen', { count: summary.frozenDays }) : null;
 }

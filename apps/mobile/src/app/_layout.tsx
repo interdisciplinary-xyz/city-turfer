@@ -18,6 +18,7 @@ function Gate() {
   const [language] = useLanguageSetting();
   const t = useT('nav');
   const share = useT('share');
+  const goals = useT('goals');
   const common = useT('common');
   const back = common('back');
   const close = common('close');
@@ -134,6 +135,25 @@ function Gate() {
             headerBackVisible: false,
             headerRight: () => (
               <Pressable testID='goal-close' onPress={() => router.back()} accessibilityRole='button' hitSlop={12}>
+                <Text style={{ color: p.text, fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.bold }}>{close}</Text>
+              </Pressable>
+            ),
+          }}
+        />
+        <Stack.Screen
+          name='goal-freezes'
+          options={{
+            presentation: 'modal',
+            headerShown: true,
+            title: goals('freeze.title'),
+            headerBackVisible: false,
+            headerRight: () => (
+              <Pressable
+                testID='goal-freezes-close'
+                onPress={() => router.back()}
+                accessibilityRole='button'
+                hitSlop={12}
+              >
                 <Text style={{ color: p.text, fontSize: FONT_SIZE.body, fontWeight: FONT_WEIGHT.bold }}>{close}</Text>
               </Pressable>
             ),
