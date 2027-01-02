@@ -1,10 +1,10 @@
 import type { Clock } from '@/shared-kernel';
 
 import type { DailyGoalView, GoalHistory } from '../contract';
-import { type GoalActivityStart, streakReachesPastWeek } from '../domain/daily-goal';
-import { GOAL_WEEK_DAYS } from '../domain/daily-goal.constants';
+import type { GoalActivityStart } from '../domain/daily-goal';
 import { firstDayOf, goalMonths, goalMonthsShown } from '../domain/goal-months';
 import type { GoalRepository } from '../domain/goal-repository';
+import { goalTimeline } from '../domain/goal-streak';
 import type { LocalCalendar } from '../domain/local-calendar';
 
 /** Port: Activities that started in [from, to) with their moving time (Activity Log's query). */
@@ -21,49 +21,30 @@ export interface GoalsDeps {
   afterCommit: () => void;
 }
 
-/** How many days before the week GetDailyGoal reads at a time while a streak runs on. */
-const STREAK_WINDOW_DAYS = 28;
-
 /**
- * The Daily goal today, the last 7 days and the streak before them, from stored Activities (no live
- * recording). Reads the week first; only when the streak can run past it (every day before today
- * met) reads older Activities, 28 days at a time backwards, until a window holds a day that ends the
- * run or the first goal day is reached. So `metBeforeWeek` is exact whenever the streak counts it;
- * when a day of the week was missed it is 0 (nothing older is read).
+ * The Daily goal today, the last 7 days, the streak and the freezes held, from stored Activities (no
+ * live recording). One read from the first goal day (or the week's first day, when later or never
+ * set): the freezes held depend on every day since, so no shorter window is exact.
  */
 export class GetDailyGoal {
   constructor(private readonly d: GoalsDeps) {}
   async execute(): Promise<DailyGoalView> {
-    const { calendar, activities } = this.d;
+    const { calendar } = this.d;
     const today = calendar.dayOf(this.d.clock.now());
-    const weekFirst = calendar.addDays(today, -(GOAL_WEEK_DAYS - 1));
-    const to = calendar.startOf(calendar.addDays(today, 1));
     const goal = await this.d.goals.get();
-    let starts = await activities.startsBetween(calendar.startOf(weekFirst), to);
-    let view = goal.view(starts, calendar, today);
-    const first = goal.firstDay;
-    if (first == null || !streakReachesPastWeek(view.week)) {
-      return view;
-    }
-    // Days read before the week; the run goes on while all of them were met.
-    let read = 0;
-    for (let end = weekFirst; end > first && view.metBeforeWeek === read;) {
-      let start = end;
-      for (let n = 0; n < STREAK_WINDOW_DAYS && start > first; n++, read++) {
-        start = calendar.addDays(start, -1);
-      }
-      const older = await activities.startsBetween(calendar.startOf(start), calendar.startOf(end));
-      starts = [...older, ...starts];
-      view = goal.view(starts, calendar, today);
-      end = start;
-    }
-    return view;
+    const starts = await this.d.activities.startsBetween(
+      calendar.startOf(goal.viewFrom(calendar, today)),
+      calendar.startOf(calendar.addDays(today, 1))
+    );
+    return goal.view(starts, calendar, today);
   }
 }
 
 /**
  * The newest `limit` months of the Daily goal, back to the month it was first set, from stored
- * Activities (no live recording). One read covers all of them.
+ * Activities (no live recording). One read from the first goal day (or the 1st of the oldest month
+ * shown, when earlier) covers them: the days are settled from the first goal day on, so the oldest
+ * month shown starts with the right streak and freezes, as the card does.
  */
 export class GetGoalHistory {
   constructor(private readonly d: GoalsDeps) {}
@@ -75,11 +56,14 @@ export class GetGoalHistory {
     if (months.length === 0) {
       return { months: [], hasOlder };
     }
+    const oldest = firstDayOf(months[months.length - 1]);
+    const first = goal.firstDay;
+    const from = first != null && first < oldest ? first : oldest;
     const starts = await this.d.activities.startsBetween(
-      calendar.startOf(firstDayOf(months[months.length - 1])),
+      calendar.startOf(from),
       calendar.startOf(calendar.addDays(today, 1))
     );
-    return { months: goalMonths(months, starts, goal.history, calendar, today), hasOlder };
+    return { months: goalMonths(months, goalTimeline(starts, goal.history, calendar, from, today)), hasOlder };
   }
 }
 

@@ -5,7 +5,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
-import { goalDays } from '../../domain/daily-goal';
+import { judgeDays } from '../../domain/goal-day';
 import type { LocalCalendar } from '../../domain/local-calendar';
 import { deviceLocalCalendar } from '../device-local-calendar';
 
@@ -62,6 +62,7 @@ describe('deviceLocalCalendar under DST (Europe/Warsaw)', () => {
     steps: [
       ...springWeek.map((_, i) => ['2026-04-01', i - 6] as [string, number]),
       ['2026-04-01', 1],
+      ...springWeek.map((d) => [d, 1] as [string, number]), // the Daily goal steps a day at a time
       ...fallWeek.map((_, i) => ['2026-10-28', i - 6] as [string, number]),
       ['2026-10-28', 1],
       ['2026-12-31', 1],
@@ -91,13 +92,14 @@ describe('deviceLocalCalendar under DST (Europe/Warsaw)', () => {
   });
 
   it('builds the DST week of the Daily goal: 7 days, a 23:40 walk on its start day', () => {
-    const week = goalDays(
+    const week = judgeDays(
       [
         { startedAt: walkStart, movingS: 40 * 60 },
         { startedAt: afterJump, movingS: 600 },
       ],
       [{ effectiveFrom: '2026-03-01', minutes: 30, setAt: 0 }],
       recorded(probe),
+      springWeek[0],
       '2026-04-01'
     );
     expect(week.map((d) => d.day)).toEqual(springWeek);

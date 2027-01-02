@@ -14,6 +14,26 @@ export interface GoalDay {
   movingS: number;
   /** movingS ≥ goalMinutes × 60; false without a goal. */
   met: boolean;
+  /**
+   * A past day with a goal, not met, on which a held streak freeze kept the run going (it adds 0 to
+   * the streak). Never today: the day isn't over.
+   */
+  frozen: boolean;
+}
+
+/**
+ * The streak at the start of a day, derived from the goal and Activity history (never stored).
+ * Settling a day gives the state at the start of the next.
+ */
+export interface StreakState {
+  /** Met days of the current run; frozen days keep it and add 0. */
+  run: number;
+  /** Streak freezes held, 0 to STREAK_FREEZE.maxHeld. */
+  held: number;
+  /** Met days of the run since the last earn (or its start); a freeze is earned at earnEveryDays. */
+  sinceEarn: number;
+  /** The latest day a freeze was used on; null: never. */
+  lastFrozen: LocalDay | null;
 }
 
 export interface DailyGoalView {
@@ -21,11 +41,19 @@ export interface DailyGoalView {
   offerHidden: boolean;
   today: GoalDay;
   week: GoalDay[]; // 7 days, oldest first, last = today
+  /** The streak at the start of the week's first day: a live recording re-settles the week from it. */
+  beforeWeek: StreakState;
   /**
-   * Goal met on each of this many days in a row, ending the day before `week` starts. 0 when a day
-   * of the week before today was missed: the streak can't reach past it, so it isn't read.
+   * Met days in a row up to today, frozen days bridging (adding 0). Today joins once met; until then
+   * a run ending yesterday (or frozen yesterday) still stands.
    */
-  metBeforeWeek: number;
+  streak: number;
+  /** Streak freezes held now (0 to STREAK_FREEZE.maxHeld), today's earn included. */
+  freezesHeld: number;
+  /** The latest day a freeze was used on; null: never. */
+  lastFrozen: LocalDay | null;
+  /** Met days still to go to earn the next freeze; null at the cap (nothing to earn). */
+  daysToNextFreeze: number | null;
 }
 
 /** The Turfer set the Daily goal from `effectiveFrom` on (minutes 0: turned off). Saved with the change. */
@@ -49,7 +77,9 @@ export interface GoalMonthSummary {
   movingS: number;
   /** movingS over all days so far. */
   averageMovingS: number;
-  /** Most days in a row the goal was met, within the month. */
+  /** Past days a streak freeze was used on. */
+  frozenDays: number;
+  /** Most days in a row the goal was met, within the month; a frozen day bridges and adds 0. */
   longestStreak: number;
 }
 
@@ -57,6 +87,8 @@ export interface GoalMonth {
   month: LocalMonth;
   /** From the 1st, oldest first; the running month ends today. */
   days: GoalDay[];
+  /** The streak at the start of the month's first day. */
+  before: StreakState;
   summary: GoalMonthSummary;
 }
 

@@ -7,7 +7,6 @@ import { migrate } from '@/platform/migrations';
 import { openNodeDatabase } from '@/test-support/node-database';
 import { wire } from '@/wiring';
 
-import { goalStreak } from '../../index';
 import { SqliteGoalRepository } from '../sqlite-goal-repository';
 
 // Local wall-clock times (any machine time zone): Wednesday 11 November 2026.
@@ -157,8 +156,9 @@ describe('Goals on SQLite', () => {
 
     const v = await c.goals.view.execute();
     expect(v.today.met).toBe(false);
-    expect(v.metBeforeWeek).toBe(3); // the 2nd, 3rd and 4th; the week shown starts on the 5th
-    expect(goalStreak(v)).toBe(9);
+    expect(v.beforeWeek.run).toBe(3); // the 2nd, 3rd and 4th; the week shown starts on the 5th
+    expect(v.streak).toBe(9);
+    expect(v.freezesHeld).toBe(1); // the 7th met day in a row (the 8th) earned one
   });
 
   it('counts estimated moving time across recording gaps', async () => {
