@@ -9,6 +9,8 @@ export type MonthGridDay = {
   progress: number;
   /** Target reached: a full box with a check mark (never colour alone). */
   met: boolean;
+  /** A past day a streak freeze covered: a snowflake mark and a solid `text` outline (as in DayStrip). Ignored when `met`. */
+  frozen?: boolean;
   /** No target that day: a dashed outline. */
   noTarget?: boolean;
   /** Still to come: the number only, skipped by a screen reader. */

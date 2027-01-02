@@ -1,15 +1,23 @@
-import { ACCENT, FONT_SIZE, FONT_WEIGHT, RADIUS, SPACE } from '@cityturfer/brand';
+import { ACCENT, FONT_SIZE, FONT_WEIGHT, type Palette, RADIUS, SPACE } from '@cityturfer/brand';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { DAY_OUTLINE_WIDTH, MET_MARK } from '../day-strip/day-strip.constants';
+import { DAY_OUTLINE_WIDTH, FROZEN_MARK, MET_MARK } from '../day-strip/day-strip.constants';
 import { usePalette } from '../theme/theme';
 import { DAYS_PER_WEEK, MONTH_BOX_HEIGHT, type MonthGridDay, type MonthGridProps } from './month-grid.constants';
 
 const clamp01 = (n: number) => (Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0);
 
+/** Met: accent; frozen: `text` (the snowflake carries the state); otherwise `borderControl`. */
+function outlineColor(met: boolean, frozen: boolean, p: Palette): string {
+  if (met) {
+    return ACCENT;
+  }
+  return frozen ? p.text : p.borderControl;
+}
+
 /**
  * A month as a calendar, one week per row, in DayStrip's language: each day a box filled from the
- * bottom by its share of the target, a check mark when met, a dashed outline without a target. The
+ * bottom by its share of the target, a check mark when met, a snowflake on a frozen day, a dashed outline without a target. The
  * number sits under the box, so it keeps its contrast whatever the fill. Plain Views (no SVG).
  */
 export function MonthGrid({ weekdays, leading, days, style, testID }: MonthGridProps) {
@@ -56,13 +64,18 @@ function Day({ day: d }: { day: MonthGridDay }) {
     );
   }
   const share = d.met ? 1 : clamp01(d.progress);
+  const frozen = !d.met && d.frozen === true;
   return (
     <View testID={d.testID} accessible accessibilityLabel={d.accessibilityLabel} style={s.cell}>
       <View
-        style={[s.box, { borderColor: d.met ? ACCENT : p.borderControl, borderStyle: d.noTarget ? 'dashed' : 'solid' }]}
+        style={[
+          s.box,
+          { borderColor: outlineColor(d.met, frozen, p), borderStyle: d.noTarget && !frozen ? 'dashed' : 'solid' },
+        ]}
       >
         {share > 0 ? <View style={[s.fill, { height: `${share * 100}%` }]} /> : null}
         {d.met ? <Text style={[s.mark, { color: p.onAccent }]}>{MET_MARK}</Text> : null}
+        {frozen ? <Text style={[s.mark, { color: p.text }]}>{FROZEN_MARK}</Text> : null}
       </View>
       <Text style={[s.label, d.current ? [s.current, { color: p.text }] : [s.quiet, { color: p.muted }]]}>
         {d.label}
