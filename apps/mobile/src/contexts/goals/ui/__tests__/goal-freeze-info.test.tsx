@@ -69,7 +69,7 @@ describe('GoalFreezeInfo', () => {
     expect(byId(tree, 'goal-freeze-info')).toBeTruthy();
     expect(texts(tree)).toEqual([
       'Meet your goal 7 days in a row to earn a freeze. You can hold 2.',
-      "Miss a day and a freeze covers it by itself, so your streak carries on. A frozen day doesn't add to the count.",
+      "On a day under your goal, a freeze covers it by itself, so your streak carries on. A frozen day doesn't add to the count.",
       'A day with the goal turned off ends the streak.',
       '3 more days to your next freeze',
     ]);

@@ -36,7 +36,7 @@
   "freeze": {
     "count": "{count, plural, one {# zamrożenie} few {# zamrożenia} many {# zamrożeń} other {# zamrożenia}}",
     "countLabel": "{count, plural, one {Masz # zamrożenie serii} few {Masz # zamrożenia serii} many {Masz # zamrożeń serii} other {Masz # zamrożenia serii}}. Dowiedz się więcej o zamrożeniach",
-    "saved": "Wczoraj zamrożenie podtrzymało twoją serię",
+    "saved": "Wczoraj zamrożenie podtrzymało Twoją serię",
     "learn": "Co to jest zamrożenie?",
     "title": "Zamrożenia serii",
     "earn": "Osiągaj cel {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}} z rzędu, by zdobyć zamrożenie. Możesz mieć najwyżej {max}.",

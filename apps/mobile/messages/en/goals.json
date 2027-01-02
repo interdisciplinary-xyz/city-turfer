@@ -40,7 +40,7 @@
     "learn": "What's a freeze?",
     "title": "Streak freezes",
     "earn": "Meet your goal {days, plural, one {# day} other {# days}} in a row to earn a freeze. You can hold {max}.",
-    "use": "Miss a day and a freeze covers it by itself, so your streak carries on. A frozen day doesn't add to the count.",
+    "use": "On a day under your goal, a freeze covers it by itself, so your streak carries on. A frozen day doesn't add to the count.",
     "off": "A day with the goal turned off ends the streak.",
     "next": "{count, plural, one {# more day} other {# more days}} to your next freeze",
     "full": "You're holding {max, plural, one {# freeze} other {# freezes}}, the most you can.",

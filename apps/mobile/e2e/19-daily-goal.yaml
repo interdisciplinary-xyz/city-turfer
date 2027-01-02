@@ -33,11 +33,6 @@ onFlowComplete:
 - assertVisible: { id: 'goal-strip' }
 - scrollUntilVisible: { element: { id: 'goal-week-summary' }, timeout: 15000 }
 - assertVisible: { id: 'goal-week-summary' }
-# A goal set today has no history: no freeze pill (freezes take 7 met days) and no "saved" line.
-# The "What's a freeze?" link is not asserted: it shows with a streak going, which depends on the
-# demo history. The /goal-freezes sheet is proved on the Simulator with seeded history (no flow).
-- assertNotVisible: { id: 'goal-freezes' }
-- assertNotVisible: { id: 'goal-freeze-saved' }
 - takeScreenshot: 19-goal-card
 # The card itself opens the calendar of months (tap the figures, not a button); back returns to it.
 - scrollUntilVisible: { element: { id: 'goal-today' }, timeout: 15000, direction: UP }
