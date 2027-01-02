@@ -7,6 +7,7 @@ import { translator } from '@/i18n/translator';
 import { useApp, useContainer } from '@/ui-kit/app-context';
 
 import type { DailyGoalView, GoalDay } from '../../contract';
+import { weekView } from '../../domain/daily-goal';
 import { GoalCard } from '../goal-card';
 import { useDailyGoal, useGoalActions } from '../hooks';
 
@@ -32,10 +33,13 @@ jest.mock('@/ui-kit/components', () => {
     createElement(name, props, props.children as never);
   return { Button: host('Button'), Card: host('Card'), DayStrip: host('DayStrip'), ProgressBar: host('ProgressBar') };
 });
-// expo-symbols ships ES modules only; a plain host stands in for the flame.
+// expo-symbols ships ES modules only; plain hosts stand in for the flame and the snowflake.
 jest.mock('@/ui-kit/symbol', () => {
   const { createElement } = jest.requireActual<typeof import('react')>('react');
-  return { AppSymbol: (props: Record<string, unknown>) => createElement('AppSymbol', props) };
+  return {
+    AppSymbol: (props: Record<string, unknown>) => createElement('AppSymbol', props),
+    FreezeSymbol: (props: Record<string, unknown>) => createElement('FreezeSymbol', props),
+  };
 });
 jest.mock('@/ui-kit/theme', () => ({
   usePalette: () => ({ text: 'text', muted: 'muted', border: 'border', borderControl: 'control', card: 'card' }),
@@ -53,12 +57,19 @@ function view(minutes: number[], goals: (number | null)[], over: Partial<DailyGo
     const goal = goals[i];
     const movingS = minutes[i] * 60;
     const startsAt = new Date(`${day}T00:00:00`).getTime();
-    return { day, startsAt, goalMinutes: goal, movingS, met: goal != null && movingS >= goal * 60 };
+    return { day, startsAt, goalMinutes: goal, movingS, met: goal != null && movingS >= goal * 60, frozen: false };
   });
-  return { goalMinutes: goals[6], offerHidden: true, today: week[6], week, metBeforeWeek: 0, ...over };
+  const beforeWeek = over.beforeWeek ?? { run: 0, held: 0, sinceEarn: 0, lastFrozen: null };
+  return { ...weekView(week, beforeWeek, true), ...over };
 }
 
-const handlers = () => ({ onSet: jest.fn(), onHide: jest.fn(), onChange: jest.fn(), onOpenHistory: jest.fn() });
+const handlers = () => ({
+  onSet: jest.fn(),
+  onHide: jest.fn(),
+  onChange: jest.fn(),
+  onOpenHistory: jest.fn(),
+  onOpenFreezes: jest.fn(),
+});
 
 function render(element: ReactElement): ReactTestRenderer {
   let tree!: ReactTestRenderer;
@@ -210,7 +221,12 @@ describe('GoalCard: streak', () => {
 
   it('shows the days in a row with the goal met, counting days before the week', () => {
     const tree = render(
-      <GoalCard view={view([30, 30, 30, 30, 30, 30, 30], goals, { metBeforeWeek: 114 })} {...handlers()} />
+      <GoalCard
+        view={view([30, 30, 30, 30, 30, 30, 30], goals, {
+          beforeWeek: { run: 114, held: 0, sinceEarn: 2, lastFrozen: null },
+        })}
+        {...handlers()}
+      />
     );
     expect(text(byId(tree, 'goal-streak-days'))).toBe('121-day streak');
     expect(byId(tree, 'goal-streak').props.accessibilityLabel).toBe('Streak: goal met 121 days in a row');
@@ -254,6 +270,91 @@ describe('GoalCard: streak', () => {
       'Seria: 22 dni',
       'Seria: 121 dni',
     ]);
+  });
+});
+
+describe('GoalCard: streak freezes', () => {
+  const goals = [30, 30, 30, 30, 30, 30, 30];
+  const none = (tree: ReactTestRenderer, testID: string) =>
+    expect(tree.root.findAll((n) => n.props.testID === testID)).toHaveLength(0);
+
+  it.each([
+    [1, '1 freeze', '1 streak freeze held. Learn about freezes'],
+    [2, '2 freezes', '2 streak freezes held. Learn about freezes'],
+  ])('shows %i held as a snowflake count that opens the info sheet', (held, shown, label) => {
+    const h = handlers();
+    const tree = render(<GoalCard view={view([0, 0, 0, 0, 30, 31, 10], goals, { freezesHeld: held })} {...h} />);
+    const chip = byId(tree, 'goal-freezes');
+    expect(chip.props).toMatchObject({ accessibilityRole: 'button', accessibilityLabel: label });
+    expect(chip.findAll((n) => n.type === ('Text' as never)).map(text)).toEqual([shown]);
+    expect(chip.findByType('FreezeSymbol' as never).props.color).toBe('text');
+    // Beside the streak, not inside it: the streak stays one element for a screen reader.
+    expect(byId(tree, 'goal-streak').findAll((n) => n.props.testID === 'goal-freezes')).toHaveLength(0);
+    act(() => chip.props.onPress());
+    expect(h.onOpenFreezes).toHaveBeenCalledTimes(1);
+    expect(h.onOpenHistory).not.toHaveBeenCalled();
+    none(tree, 'goal-freeze-learn');
+  });
+
+  it('offers a quiet "What\'s a freeze?" while a streak runs and none is held', () => {
+    const h = handlers();
+    const tree = render(<GoalCard view={view([0, 0, 0, 0, 30, 31, 10], goals)} {...h} />);
+    none(tree, 'goal-freezes');
+    const learn = byId(tree, 'goal-freeze-learn');
+    expect(learn.props).toMatchObject({ accessibilityRole: 'button', accessibilityLabel: "What's a freeze?" });
+    act(() => learn.props.onPress());
+    expect(h.onOpenFreezes).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows nothing about freezes with no streak and none held (never a warning)', () => {
+    const tree = render(<GoalCard view={view([30, 0, 0, 0, 0, 0, 0], goals)} {...handlers()} />);
+    none(tree, 'goal-freezes');
+    none(tree, 'goal-freeze-learn');
+    none(tree, 'goal-freeze-saved');
+    expect(texts(tree).join(' ')).not.toMatch(/freeze/i);
+  });
+
+  it('says a freeze kept the streak going when yesterday was frozen, and the strip says frozen', () => {
+    // 5 met before the week (1 freeze held), 5 met, yesterday unmet: the freeze covers it.
+    const tree = render(
+      <GoalCard
+        view={view([30, 30, 30, 30, 30, 5, 10], goals, {
+          beforeWeek: { run: 5, held: 1, sinceEarn: 5, lastFrozen: null },
+        })}
+        {...handlers()}
+      />
+    );
+    const saved = byId(tree, 'goal-freeze-saved');
+    expect(text(saved)).toBe('A freeze kept your streak going yesterday');
+    expect(text(byId(tree, 'goal-streak-days'))).toBe('10-day streak');
+    const days = byId(tree, 'goal-strip').props.days;
+    expect(days[5]).toMatchObject({
+      frozen: true,
+      met: false,
+      accessibilityLabel: 'Monday: 5 of 30 minutes, frozen, streak kept',
+    });
+    expect(days[6].frozen).toBe(false); // today is never frozen
+    expect(texts(tree).join(' ')).not.toMatch(/missed|lost|broke|warning/i);
+  });
+
+  it('has no saved line when yesterday was met', () => {
+    const tree = render(<GoalCard view={view([0, 0, 0, 0, 30, 31, 10], goals, { freezesHeld: 1 })} {...handlers()} />);
+    none(tree, 'goal-freeze-saved');
+  });
+
+  it('has every Polish plural form of the count and its label', () => {
+    const t = translator('goals', 'pl');
+    expect([1, 2, 5, 22, 1.5].map((count) => t('freeze.count', { count }))).toEqual([
+      '1 zamrożenie',
+      '2 zamrożenia',
+      '5 zamrożeń',
+      '22 zamrożenia',
+      '1,5 zamrożenia',
+    ]);
+    expect(t('freeze.countLabel', { count: 2 })).toBe('Masz 2 zamrożenia serii. Dowiedz się więcej o zamrożeniach');
+    expect(t('dayFrozen', { day: 'poniedziałek', done: 5, goal: 30 })).toBe(
+      'poniedziałek: 5 z 30 minut, dzień zamrożony, seria trwa'
+    );
   });
 });
 

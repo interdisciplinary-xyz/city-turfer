@@ -23,6 +23,7 @@
   "today": "Dziś",
   "dayLabel": "{day}: {done} z {goal, plural, one {# minuty} few {# minut} many {# minut} other {# minuty}}{met, select, yes {, cel osiągnięty} other {}}",
   "dayNoGoal": "{day}: {done, plural, one {# minuta} few {# minuty} many {# minut} other {# minuty}}, cel nieustawiony",
+  "dayFrozen": "{day}: {done} z {goal, plural, one {# minuty} few {# minut} many {# minut} other {# minuty}}, dzień zamrożony, seria trwa",
   "value": "{minutes} min",
   "settingValue": "{minutes, plural, one {# minuta} few {# minuty} many {# minut} other {# minuty}} dziennie",
   "hint": "{health, select, yes {Liczą się spacery, biegi i przejażdżki, nagrane lub z Apple Health.} other {Liczą się nagrane spacery, biegi i przejażdżki.}} Zmiana obowiązuje od dziś.",
@@ -32,6 +33,19 @@
   "off": "Wyłącz cel dnia",
   "calendar": "Zobacz kalendarz",
   "calendarLabel": "Zobacz kalendarz celu dnia",
+  "freeze": {
+    "count": "{count, plural, one {# zamrożenie} few {# zamrożenia} many {# zamrożeń} other {# zamrożenia}}",
+    "countLabel": "{count, plural, one {Masz # zamrożenie serii} few {Masz # zamrożenia serii} many {Masz # zamrożeń serii} other {Masz # zamrożenia serii}}. Dowiedz się więcej o zamrożeniach",
+    "saved": "Wczoraj zamrożenie podtrzymało Twoją serię",
+    "learn": "Co to jest zamrożenie?",
+    "title": "Zamrożenia serii",
+    "earn": "Osiągaj cel {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}} z rzędu, by zdobyć zamrożenie. Możesz mieć najwyżej {max}.",
+    "use": "Gdy nie osiągniesz celu jednego dnia, zamrożenie samo go osłoni i seria trwa dalej. Zamrożony dzień nie dolicza się do serii.",
+    "off": "Dzień z wyłączonym celem kończy serię.",
+    "next": "{count, plural, one {Jeszcze # dzień} few {Jeszcze # dni} many {Jeszcze # dni} other {Jeszcze # dnia}} do kolejnego zamrożenia",
+    "full": "{max, plural, one {Masz # zamrożenie} few {Masz # zamrożenia} many {Masz # zamrożeń} other {Masz # zamrożenia}}, najwięcej, ile można.",
+    "close": "Rozumiem"
+  },
   "month": {
     "fresh": "Każdy dzień to nowy początek",
     "met": "{met, plural, one {Cel osiągnięty: # z {total, plural, one {{total} dnia} few {{total} dni} many {{total} dni} other {{total} dnia}}} few {Cel osiągnięty: # z {total, plural, one {{total} dnia} few {{total} dni} many {{total} dni} other {{total} dnia}}} many {Cel osiągnięty: # z {total, plural, one {{total} dnia} few {{total} dni} many {{total} dni} other {{total} dnia}}} other {Cel osiągnięty: # z {total, plural, one {{total} dnia} few {{total} dni} many {{total} dni} other {{total} dnia}}}}",
@@ -40,6 +54,7 @@
     "time": "Czas w ruchu",
     "average": "Średnio dziennie",
     "streak": "Najdłuższa seria",
-    "days": "{count, plural, one {dzień} few {dni} many {dni} other {dnia}}"
+    "days": "{count, plural, one {dzień} few {dni} many {dni} other {dnia}}",
+    "frozen": "{count, plural, one {# dzień zamrożony} few {# dni zamrożone} many {# dni zamrożonych} other {# dnia zamrożonego}}"
   }
 }

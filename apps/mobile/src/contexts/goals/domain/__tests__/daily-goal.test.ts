@@ -1,15 +1,17 @@
 import { DomainError } from '@/shared-kernel';
 
+import type { DailyGoalView } from '../../contract';
 import { deviceLocalCalendar as calendar } from '../../infrastructure/device-local-calendar';
 import {
   addLiveMovingTime,
   DailyGoal,
   DailyGoalMinutes,
+  type GoalActivityStart,
   type GoalChange,
-  goalDays,
   goalOn,
-  goalStreak,
 } from '../daily-goal';
+
+const goalStreak = (v: DailyGoalView) => v.streak;
 
 // Local wall-clock instants (new Date(y, m, d, h, min)): the same days in any machine time zone.
 const at = (day: number, h = 12, min = 0) => new Date(2026, 10, day, h, min).getTime(); // November 2026
@@ -116,8 +118,10 @@ describe('DailyGoal aggregate', () => {
   });
 });
 
-describe('goalDays', () => {
+describe('the week of the view', () => {
   const today = calendar.dayOf(NOW);
+  const goalDays = (starts: GoalActivityStart[], history: GoalChange[], cal: typeof calendar, day: string) =>
+    DailyGoal.rehydrate({ history, offerHiddenFlag: true }).view(starts, cal, day).week;
 
   it('gives the last 7 days ending today, oldest first', () => {
     const week = goalDays([], [], calendar, today);
@@ -130,7 +134,7 @@ describe('goalDays', () => {
       '2026-11-10',
       '2026-11-11',
     ]);
-    expect(week.every((d) => d.goalMinutes === null && d.movingS === 0 && !d.met)).toBe(true);
+    expect(week.every((d) => d.goalMinutes === null && d.movingS === 0 && !d.met && !d.frozen)).toBe(true);
   });
 
   it('counts an activity in full on the day it started (23:40–00:20 walk)', () => {
@@ -175,6 +179,7 @@ describe('addLiveMovingTime', () => {
       goalMinutes: 30,
       movingS: 1800,
       met: true,
+      frozen: false,
     });
     expect(live.week.at(-1)).toEqual(live.today);
     expect(live.week.slice(0, 6)).toEqual(view.week.slice(0, 6));
@@ -227,7 +232,7 @@ describe('goalStreak', () => {
 
   it('reaches back past the 7 days shown', () => {
     const v = viewOn([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
-    expect(v.metBeforeWeek).toBe(11);
+    expect(v.beforeWeek.run).toBe(11);
     expect(goalStreak(v)).toBe(18);
   });
 

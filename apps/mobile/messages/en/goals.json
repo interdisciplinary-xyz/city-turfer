@@ -23,6 +23,7 @@
   "today": "Today",
   "dayLabel": "{day}: {done} of {goal, plural, one {# minute} other {# minutes}}{met, select, yes {, goal met} other {}}",
   "dayNoGoal": "{day}: {done, plural, one {# minute} other {# minutes}}, no goal set",
+  "dayFrozen": "{day}: {done} of {goal, plural, one {# minute} other {# minutes}}, frozen, streak kept",
   "value": "{minutes} min",
   "settingValue": "{minutes, plural, one {# minute} other {# minutes}} a day",
   "hint": "{health, select, yes {Walks, runs and rides count, recorded or from Apple Health.} other {Walks, runs and rides you record count.}} A change applies from today.",
@@ -32,6 +33,19 @@
   "off": "Turn off the daily goal",
   "calendar": "See calendar",
   "calendarLabel": "See the daily goal calendar",
+  "freeze": {
+    "count": "{count, plural, one {# freeze} other {# freezes}}",
+    "countLabel": "{count, plural, one {# streak freeze held} other {# streak freezes held}}. Learn about freezes",
+    "saved": "A freeze kept your streak going yesterday",
+    "learn": "What's a freeze?",
+    "title": "Streak freezes",
+    "earn": "Meet your goal {days, plural, one {# day} other {# days}} in a row to earn a freeze. You can hold {max}.",
+    "use": "On a day under your goal, a freeze covers it by itself, so your streak carries on. A frozen day doesn't add to the count.",
+    "off": "A day with the goal turned off ends the streak.",
+    "next": "{count, plural, one {# more day} other {# more days}} to your next freeze",
+    "full": "You're holding {max, plural, one {# freeze} other {# freezes}}, the most you can.",
+    "close": "Got it"
+  },
   "month": {
     "fresh": "Every day starts fresh",
     "met": "{met, plural, one {Goal met on # of {total, plural, one {{total} day} other {{total} days}}} other {Goal met on # of {total, plural, one {{total} day} other {{total} days}}}}",
@@ -40,6 +54,7 @@
     "time": "Moving time",
     "average": "Daily average",
     "streak": "Longest streak",
-    "days": "{count, plural, one {day} other {days}}"
+    "days": "{count, plural, one {day} other {days}}",
+    "frozen": "{count, plural, one {# day frozen} other {# days frozen}}"
   }
 }

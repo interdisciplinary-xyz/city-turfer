@@ -1,5 +1,6 @@
 import type { GoalDay, GoalHistory, GoalMonth, GoalMonthSummary, LocalDay, LocalMonth } from '../contract';
-import { type GoalActivityStart, type GoalChange, goalDay, goalOn, movingByDay } from './daily-goal';
+import { goalDay } from './goal-day';
+import { sameStreakState, settleDays, type SettledDay, streakStart } from './goal-streak';
 import type { LocalCalendar } from './local-calendar';
 
 export const monthOf = (day: LocalDay): LocalMonth => day.slice(0, 7);
@@ -28,43 +29,60 @@ export function goalMonthsShown(
   return { months, hasOlder: month >= oldest };
 }
 
+/** A month's figures; a frozen day bridges the longest streak and adds 0 to it. */
 export function summarizeMonth(days: readonly GoalDay[]): GoalMonthSummary {
   let goalDays = 0;
   let metDays = 0;
+  let frozenDays = 0;
   let movingS = 0;
   let longestStreak = 0;
   let run = 0;
   for (const d of days) {
     goalDays += d.goalMinutes == null ? 0 : 1;
     metDays += d.met ? 1 : 0;
+    frozenDays += d.frozen ? 1 : 0;
     movingS += d.movingS;
-    run = d.met ? run + 1 : 0;
+    run = d.met ? run + 1 : d.frozen ? run : 0;
     longestStreak = Math.max(longestStreak, run);
   }
-  return { goalDays, metDays, movingS, averageMovingS: days.length > 0 ? movingS / days.length : 0, longestStreak };
+  return {
+    goalDays,
+    metDays,
+    frozenDays,
+    movingS,
+    averageMovingS: days.length > 0 ? movingS / days.length : 0,
+    longestStreak,
+  };
 }
 
-/** Each month's days up to `today`, judged by the goal in force on the day (as goalDays does). */
-export function goalMonths(
-  months: readonly LocalMonth[],
-  starts: readonly GoalActivityStart[],
-  history: readonly GoalChange[],
-  calendar: LocalCalendar,
-  today: LocalDay
-): GoalMonth[] {
-  const moving = movingByDay(starts, calendar);
-  return months.map((month) => {
-    const days: GoalDay[] = [];
-    for (let day = firstDayOf(month); monthOf(day) === month && day <= today; day = calendar.addDays(day, 1)) {
-      days.push(goalDay(day, calendar.startOf(day), goalOn(day, history), moving.get(day) ?? 0));
+/**
+ * The months asked for (any order), cut from `timeline` (goalTimeline up to today, starting on or
+ * before the 1st of the oldest month): each month's days from the 1st, the state before it and its
+ * summary. So the calendar and the card settle the same days the same way.
+ */
+export function goalMonths(months: readonly LocalMonth[], timeline: readonly SettledDay[]): GoalMonth[] {
+  const byMonth = new Map<LocalMonth, SettledDay[]>();
+  for (const s of timeline) {
+    const m = monthOf(s.day.day);
+    const list = byMonth.get(m);
+    if (list) {
+      list.push(s);
+    } else {
+      byMonth.set(m, [s]);
     }
-    return { month, days, summary: summarizeMonth(days) };
+  }
+  return months.map((month) => {
+    const settled = byMonth.get(month) ?? [];
+    const days = settled.map((s) => s.day);
+    return { month, days, before: settled[0]?.before ?? streakStart(), summary: summarizeMonth(days) };
   });
 }
 
 /**
  * Adds a live recording's moving time to the day it started, as addLiveMovingTime does for the
- * card, so both screens show the same minutes. Months it does not touch keep their identity.
+ * card, so both screens show the same minutes and freezes. The touched month and every newer one
+ * are settled again from the touched month's `before`; older months, and newer ones that come out
+ * the same, keep their identity.
  */
 export function addLiveToHistory(history: GoalHistory, movingS: number, startedAt: number): GoalHistory {
   const newestFirst = history.months.flatMap((m) => [...m.days].reverse());
@@ -73,12 +91,18 @@ export function addLiveToHistory(history: GoalHistory, movingS: number, startedA
     return history;
   }
   const updated = goalDay(target.day, target.startsAt, target.goalMinutes, target.movingS + movingS);
-  const months = history.months.map((m) => {
-    if (m.month !== monthOf(updated.day)) {
-      return m;
-    }
-    const days = m.days.map((d) => (d.day === updated.day ? updated : d));
-    return { ...m, days, summary: summarizeMonth(days) };
-  });
+  const touched = history.months.findIndex((m) => m.month === monthOf(updated.day));
+  const today = newestFirst[0].day;
+  const months = [...history.months];
+  let state = months[touched].before;
+  for (let i = touched; i >= 0; i--) {
+    const old = months[i];
+    const input = i === touched ? old.days.map((d) => (d.day === updated.day ? updated : d)) : old.days;
+    const { settled, after } = settleDays(state, input, today);
+    const days = settled.map((s) => s.day);
+    const same = i !== touched && sameStreakState(state, old.before) && days.every((d, k) => d === old.days[k]);
+    months[i] = same ? old : { month: old.month, days, before: state, summary: summarizeMonth(days) };
+    state = after;
+  }
   return { ...history, months };
 }

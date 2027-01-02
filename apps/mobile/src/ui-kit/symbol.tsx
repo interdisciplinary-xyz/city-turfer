@@ -1,3 +1,4 @@
+import { FROZEN_MARK } from '@cityturfer/ui';
 import { type SFSymbol, SymbolView } from 'expo-symbols';
 import { Text } from 'react-native';
 
@@ -38,4 +39,13 @@ export function AppSymbol({
 /** The activity type's symbol (figure.walk, figure.run, bicycle); the emoji on Android. */
 export function ActivitySymbol({ type, size, color }: { type: ActivityTypeName; size: number; color: string }) {
   return <AppSymbol name={TYPE_SYMBOL[type]} fallback={TYPE_GLYPH[type]} size={size} color={color} />;
+}
+
+/**
+ * A streak freeze: SF Symbol `snowflake` (iOS 13+); on Android the text snowflake (U+2744 with the
+ * text variation selector, so unlike the flame emoji it takes `color`), the same glyph the day
+ * strip and calendar draw on a frozen day.
+ */
+export function FreezeSymbol({ size, color }: { size: number; color: string }) {
+  return <AppSymbol name='snowflake' fallback={FROZEN_MARK} size={size} color={color} />;
 }

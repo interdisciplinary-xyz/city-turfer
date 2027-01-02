@@ -338,6 +338,9 @@ Status: ✅ canonical · ⚠️ superseded · 🕰️ historical · 🚧 propose
   activity: the Turfer takes or picks a photo, the app lays the activity's stats over it
   (Garmin-style story card) and hands the image to the system share sheet. No map, no coordinates.
   Built in v0.16.0 (#225, review fixes #231); device checks still open.
+- ✅ [`plans/streak-freeze-2027-01-02.md`](plans/streak-freeze-2027-01-02.md): Streak freeze for the
+  Daily goal (v0.19.0) - earned, never bought; used by itself on a missed past day so the streak
+  carries on; derived from goal and Activity history, nothing stored.
 - ✅ [`plans/sync-chain-testing-2026-10-22.md`](plans/sync-chain-testing-2026-10-22.md): How to test
   that the four apps stay one system — every scenario starts on the phone (the source of truth) or
   reaches it, and is checked in the API, the web portal and the admin portal as each is built today;

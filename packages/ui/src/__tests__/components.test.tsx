@@ -295,6 +295,41 @@ describe('DayStrip', () => {
     expect(style).toMatchObject({ borderColor: DARK.borderControl, borderStyle: 'dashed' });
     expect(Object.values(RAMP)).not.toContain(style.borderColor);
   });
+
+  it('marks a frozen day with a snowflake and a solid text outline, distinct from met and unmet', () => {
+    const tree = render(
+      <ThemeProvider scheme='dark'>
+        <DayStrip
+          days={[
+            day(0, { frozen: true, progress: 0.4, accessibilityLabel: 'Day 0, frozen' }),
+            day(1, { frozen: true, met: true }),
+            day(2),
+          ]}
+        />
+      </ThemeProvider>
+    );
+    const marks = (id: string) =>
+      host(tree, id)
+        .findAllByType(Text)
+        .map((t) => t.props.children);
+    expect(marks('day-0')).toEqual(['\u2744\uFE0E', 'D0']);
+    expect(flat(column(tree, 'day-0').props.style)).toMatchObject({ borderColor: DARK.text, borderStyle: 'solid' });
+    // The fill still shows what was done that day.
+    expect(flat(views(tree, 'day-0')[2].props.style).height).toBe('40%');
+    expect(host(tree, 'day-0').props.accessibilityLabel).toBe('Day 0, frozen');
+    // Met wins over frozen; an unmet day has no mark.
+    expect(marks('day-1')).toEqual(['✓', 'D1']);
+    expect(marks('day-2')).toEqual(['D2']);
+  });
+
+  it('draws a frozen day solid even where the caller also passed noTarget', () => {
+    const tree = render(
+      <ThemeProvider scheme='dark'>
+        <DayStrip days={[day(0, { frozen: true, noTarget: true })]} />
+      </ThemeProvider>
+    );
+    expect(flat(column(tree, 'day-0').props.style).borderStyle).toBe('solid');
+  });
 });
 
 describe('MonthGrid', () => {
@@ -340,5 +375,26 @@ describe('MonthGrid', () => {
     expect(host(tree, 'cell-2').props.accessibilityLabel).toBe('Day 2');
     expect(host(tree, 'cell-3').props.accessibilityElementsHidden).toBe(true);
     expect(host(tree, 'cell-3').props.accessibilityLabel).toBeUndefined();
+  });
+
+  it('marks a frozen day with a snowflake and a solid text outline', () => {
+    const tree = render(
+      <ThemeProvider scheme='dark'>
+        <MonthGrid
+          weekdays={weekdays}
+          leading={0}
+          days={[day(1, { frozen: true, accessibilityLabel: 'Day 1, frozen' }), day(2, { frozen: true, met: true })]}
+        />
+      </ThemeProvider>
+    );
+    const box = flat(host(tree, 'cell-1').findAll((n) => (n.type as unknown) === 'View')[1].props.style);
+    expect(box).toMatchObject({ borderColor: DARK.text, borderStyle: 'solid' });
+    const marks = (id: string) =>
+      host(tree, id)
+        .findAllByType(Text)
+        .map((t) => t.props.children);
+    expect(marks('cell-1')).toEqual(['\u2744\uFE0E', '1']);
+    expect(marks('cell-2')).toEqual(['✓', '2']);
+    expect(host(tree, 'cell-1').props.accessibilityLabel).toBe('Day 1, frozen');
   });
 });

@@ -1,7 +1,7 @@
 import { translator } from '@/i18n/translator';
 
 import type { GoalDay, GoalMonth } from '../../contract';
-import { monthCells, monthMetText, movingFigure, weekdayNames } from '../goal-days';
+import { monthCells, monthFrozenText, monthMetText, movingFigure, stripDays, weekdayNames } from '../goal-days';
 
 const day = (d: string, minutes: number, goalMinutes: number | null = 30): GoalDay => ({
   day: d,
@@ -9,11 +9,13 @@ const day = (d: string, minutes: number, goalMinutes: number | null = 30): GoalD
   goalMinutes,
   movingS: minutes * 60,
   met: goalMinutes != null && minutes >= goalMinutes,
+  frozen: false,
 });
 const month = (m: string, days: GoalDay[]): GoalMonth => ({
   month: m,
   days,
-  summary: { goalDays: 0, metDays: 0, movingS: 0, averageMovingS: 0, longestStreak: 0 },
+  before: { run: 0, held: 0, sinceEarn: 0, lastFrozen: null },
+  summary: { goalDays: 0, metDays: 0, frozenDays: 0, movingS: 0, averageMovingS: 0, longestStreak: 0 },
 });
 
 describe('monthCells', () => {
@@ -50,6 +52,64 @@ describe('monthCells', () => {
   });
 });
 
+describe('frozen days', () => {
+  const frozen = (d: GoalDay): GoalDay => ({ ...d, frozen: true });
+
+  it('passes frozen to the calendar and says so to a screen reader', () => {
+    const t = translator('goals', 'en');
+    const { days } = monthCells(
+      month('2026-12', [day('2026-12-01', 35), frozen(day('2026-12-02', 12)), day('2026-12-03', 15)]),
+      '2026-12-03',
+      t,
+      'en-US'
+    );
+    expect(days[0].frozen).toBe(false);
+    expect(days[1]).toMatchObject({
+      frozen: true,
+      met: false,
+      progress: 0.4,
+      accessibilityLabel: 'Wednesday, December 2: 12 of 30 minutes, frozen, streak kept',
+    });
+  });
+
+  it('passes frozen to the week strip, in English and Polish', () => {
+    const week = [day('2026-12-01', 35), frozen(day('2026-12-02', 0)), day('2026-12-03', 15)];
+    const en = stripDays(week, translator('goals', 'en'), 'en-US');
+    expect(en.map((d) => d.frozen)).toEqual([false, true, false]);
+    expect(en[1].accessibilityLabel).toBe('Wednesday: 0 of 30 minutes, frozen, streak kept');
+    const pl = stripDays(week, translator('goals', 'pl'), 'pl-PL');
+    expect(pl[1].accessibilityLabel).toBe('środa: 0 z 30 minut, dzień zamrożony, seria trwa');
+  });
+});
+
+describe('monthFrozenText', () => {
+  const summary = (frozenDays: number) => ({
+    goalDays: 30,
+    metDays: 20,
+    frozenDays,
+    movingS: 0,
+    averageMovingS: 0,
+    longestStreak: 0,
+  });
+
+  it('says nothing at 0 (never a count of misses)', () => {
+    expect(monthFrozenText(summary(0), translator('goals', 'en'))).toBeNull();
+  });
+
+  it('counts frozen days in English and in every Polish plural', () => {
+    const en = translator('goals', 'en');
+    expect([1, 2].map((n) => monthFrozenText(summary(n), en))).toEqual(['1 day frozen', '2 days frozen']);
+    const pl = translator('goals', 'pl');
+    expect([1, 2, 5, 22].map((n) => monthFrozenText(summary(n), pl))).toEqual([
+      '1 dzień zamrożony',
+      '2 dni zamrożone',
+      '5 dni zamrożonych',
+      '22 dni zamrożone',
+    ]);
+    expect(pl('month.frozen', { count: 1.5 })).toBe('1,5 dnia zamrożonego');
+  });
+});
+
 it('names weekdays from Monday', () => {
   expect(weekdayNames('en-US')).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
 });
@@ -79,6 +139,7 @@ describe('monthMetText', () => {
   const summary = (goalDays: number, metDays: number) => ({
     goalDays,
     metDays,
+    frozenDays: 0,
     movingS: 0,
     averageMovingS: 0,
     longestStreak: 0,
